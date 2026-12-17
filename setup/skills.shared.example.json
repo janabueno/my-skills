@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "collections": [
+    {
+      "id": "personal",
+      "repository": "my-skills",
+      "path": "skills",
+      "enabled": true,
+      "re-enable-skills": [
+        "human-facing-document-reviewer",
+        "repository-document-reviewer"
+      ]
+    },
+    {
+      "id": "people",
+      "repository": "people-workflow",
+      "path": ".github/skills",
+      "enabled": false,
+      "re-enable-skills": []
+    },
+    {
+      "id": "shared",
+      "repository": "azure-developer-experience",
+      "path": ".github/skills",
+      "enabled": false,
+      "re-enable-skills": []
+    }
+  ]
+}

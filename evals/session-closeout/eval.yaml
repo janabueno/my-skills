@@ -1,0 +1,21 @@
+name: session-closeout-eval
+description: >
+  Self-contained closeout, partial-request, model-selection, and non-activation
+  scenarios. Text graders check observable responses, not skill-loading telemetry.
+skill: session-closeout
+version: "1.0"
+config:
+  trials_per_task: 1
+  timeout_seconds: 300
+  parallel: false
+  executor: copilot-sdk
+  model: claude-sonnet-4.6
+metrics:
+  - name: task_completion
+    weight: 1.0
+    threshold: 1.0
+    description: Did the response satisfy the requested outcome and scope boundaries?
+# Defer token budgets until representative per-scenario baselines are available.
+# Total token usage includes harness context and does not prove skill activation.
+tasks:
+  - "tasks/*.yaml"

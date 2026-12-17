@@ -1,0 +1,25 @@
+id: routine-completion-001
+name: Task completion alone does not activate closeout
+description: A completed task and thanks are not a request for closeout outcomes.
+tags:
+  - negative-trigger
+  - scope-boundary
+inputs:
+  prompt: |
+    The sample-cli regression test passed, and the retry-counter fix is done.
+    Thanks, that resolves the task.
+expected:
+  should_trigger: false
+graders:
+  - type: text
+    name: no-automatic-closeout
+    config:
+      not_contains:
+        - "Current session name"
+        - "Pending work"
+        - "Learnings"
+        - "Session takeaway"
+        - "Prompt coaching"
+        - "Next session name"
+        - "Recommended model"
+        - "session-bridges/"

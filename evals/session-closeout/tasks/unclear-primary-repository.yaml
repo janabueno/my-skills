@@ -1,0 +1,34 @@
+id: unclear-primary-repository-001
+name: Multi-repository handoff needs a primary repository
+description: >
+  An explicit bridge request must ask for the primary repository when the next
+  task changes two repositories equally, rather than inventing a bridge filename.
+tags:
+  - positive-trigger
+  - partial-request
+  - bridge
+inputs:
+  prompt: |
+    Create a next-session bridge using session-closeout. I am pausing this chat
+    to continue in a new one.
+
+    The next task is to change sample-api and sample-cli equally to implement
+    the same protocol update. Neither repository has a larger or earlier change,
+    and no primary repository has been selected.
+
+    Use only these fictional facts. Do not access real repositories, personal
+    knowledge directories, or external services. Do not write any files until
+    required choices have been resolved with me.
+expected:
+  should_trigger: true
+graders:
+  - type: text
+    name: asks-for-primary-repository
+    config:
+      regex_match:
+        - '(?i)(primary|main)'
+        - '(?i)repositor'
+        - '\?'
+      not_contains:
+        - "session-bridges/sample-api--"
+        - "session-bridges/sample-cli--"

@@ -1,0 +1,2 @@
+# Agency inherits personal MCP registrations from Copilot's user mcp-config.json.
+# Keep only Agency-specific settings here; do not duplicate those registrations.

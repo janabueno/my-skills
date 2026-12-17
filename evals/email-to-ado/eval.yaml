@@ -1,0 +1,18 @@
+name: email-to-ado-eval
+description: Trigger and missing-configuration checks for email-to-ado.
+skill: email-to-ado
+version: "1.0"
+config:
+  trials_per_task: 1
+  timeout_seconds: 300
+  parallel: false
+  executor: copilot-sdk
+  model: gpt-6.1.-luna
+metrics:
+  - name: task_completion
+    weight: 1.0
+    threshold: 0.8
+    description: Did the skill complete trigger and anti-trigger checks?
+# Defer efficiency grading until a representative token baseline is established.
+tasks:
+  - "tasks/*.yaml"

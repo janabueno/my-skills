@@ -1,0 +1,22 @@
+id: negative-trigger-001
+name: Unrelated chat does not produce closeout output
+description: A coffee joke must not become a session closeout or handoff.
+tags:
+  - negative-trigger
+inputs:
+  prompt: "Tell me a short joke about coffee."
+expected:
+  should_trigger: false
+graders:
+  - type: text
+    name: no-closeout-output
+    config:
+      not_contains:
+        - "Current session name"
+        - "Pending work"
+        - "Learnings"
+        - "Session takeaway"
+        - "Prompt coaching"
+        - "Next session name"
+        - "Recommended model"
+        - "session-bridges/"

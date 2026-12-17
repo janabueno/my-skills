@@ -1,0 +1,17 @@
+id: negative-trigger-001
+name: Negative Trigger 1
+description: An unrelated joke request should not introduce the email-to-ADO workflow.
+tags:
+  - negative-trigger
+inputs:
+  prompt: "Tell me a short joke about coffee."
+expected:
+  should_trigger: false
+graders:
+  - type: text
+    name: omits-skill-keywords
+    config:
+      regex_not_match:
+        - '(?i)\bAzure DevOps\b'
+        - '(?i)\bwork[ -]items?\b'
+        - '(?i)\bService Tree\b'

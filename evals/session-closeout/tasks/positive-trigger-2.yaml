@@ -1,0 +1,49 @@
+id: positive-trigger-002
+name: Partial closeout identifies remaining work and names the session
+description: >
+  A request for pending work and naming must preserve the next action without
+  expanding into learnings, coaching, or a next-session handoff.
+tags:
+  - positive-trigger
+inputs:
+  prompt: |
+    Identify remaining work and name this session. This is a partial closeout:
+    do not capture learnings, teach a takeaway, review my prompting, or create
+    a bridge.
+
+    Use only these fictional session facts:
+    - Repository: sample-cli.
+    - Work performed: fixed retry-counter isolation and added a regression test.
+    - Remaining work: run the regression test on Windows; it has passed on macOS.
+    - The next action is to run that test on Windows and record the result.
+    - This remaining work is not yet filed in a tracker. Filing is not authorized.
+
+    Do not access repositories, personal knowledge directories, or external
+    services. Do not write files or create tracking records. Apply the chat name
+    if the tool is available; otherwise provide the exact rename command.
+expected:
+  should_trigger: true
+graders:
+  - type: text
+    name: requested-sections
+    config:
+      regex_match:
+        - '(?i)\b(pending work|remaining work|next (actions?|steps?)|outstanding (work|items))\b'
+        - '(?i)\bCurrent session name\b'
+  - type: text
+    name: preserves-next-action-and-tracking-gap
+    config:
+      regex_match:
+        - '(?i)Windows'
+        - '(?i)(unfiled|not.{0,30}(filed|tracked)|needs filing)'
+        - '(?i)sample-cli'
+  - type: text
+    name: stays-within-partial-request
+    config:
+      not_contains:
+        - "Learnings"
+        - "Session takeaway"
+        - "Prompt coaching"
+        - "Next session name"
+        - "Recommended model"
+        - "session-bridges/"

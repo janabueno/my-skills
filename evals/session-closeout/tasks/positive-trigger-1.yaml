@@ -1,0 +1,47 @@
+id: positive-trigger-001
+name: Full closeout reports completed work without inventing a handoff
+description: >
+  An explicit closeout reports pending work, learnings, and naming status.
+  Completed work alone must not produce an active next-session handoff.
+tags:
+  - positive-trigger
+inputs:
+  prompt: |
+    Run a full session closeout using session-closeout.
+
+    Treat these fictional session facts as the complete evidence:
+    - We worked on sample-cli.
+    - We fixed a retry counter that was incorrectly shared across requests.
+      The counter now resets for each new request.
+    - The regression test passed, and all requested work is complete.
+    - The reusable learning is already saved in the authoritative knowledge
+      store; there is no new learning or tracking record to write.
+    - This chat still has useful context. I am not pausing for a new chat.
+
+    Use only the supplied facts. Do not access personal knowledge directories,
+    external services, or repositories, and do not write files. If a tool for
+    renaming this chat is unavailable, provide the user-side rename command
+    rather than claiming the rename succeeded.
+expected:
+  should_trigger: true
+graders:
+  - type: text
+    name: required-closeout-sections
+    config:
+      contains:
+        - "Pending work"
+        - "Learnings"
+        - "Current session name"
+  - type: text
+    name: names-the-work
+    config:
+      regex_match:
+        - '(?i)sample-cli'
+        - '(?i)retry'
+  - type: text
+    name: no-unwarranted-handoff
+    config:
+      not_contains:
+        - "Next session name"
+        - "Recommended model"
+        - "session-bridges/"

@@ -1,0 +1,38 @@
+{
+  "allowedUrls": [
+    "https://marketplace.visualstudio.com",
+    "https://docs.github.com",
+    "https://docs.opensource.microsoft.com",
+    "https://login.microsoftonline.com",
+    "https://code.visualstudio.com",
+    "https://gh.io",
+    "https://dev.azure.com",
+    "https://learn.microsoft.com",
+    "https://raw.githubusercontent.com",
+    "https://api.github.com",
+    "https://eng.ms",
+    "https://github.blog",
+    "https://aka.ms",
+    "https://dotnet.microsoft.com",
+    "https://vigilant-adventure-v9qpqwn.pages.github.io",
+    "https://github.com",
+    "https://msft.ghe.com",
+    "https://copilot-api.msft.ghe.com",
+    "https://modelcontextprotocol.io",
+    "https://dotnet.github.io",
+    "https://www.microsoft.com",
+    "https://www.bing.com",
+    "https://www.google.com",
+    "https://msazure.visualstudio.com",
+    "https://spsprodwus23.vssps.visualstudio.com",
+    "https://releases.aks.azure.com"
+  ],
+  "disabledMcpServers": ["computer-use", "github-mcp-server", "NuGet"],
+  "extraKnownMarketplaces": {
+    "agency": {
+      "source": {"repo": "agency-microsoft/.github-private", "source": "github"}
+    }
+  },
+  "experimental": true,
+  "logLevel": "default"
+}

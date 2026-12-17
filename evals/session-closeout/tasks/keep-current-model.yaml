@@ -1,0 +1,35 @@
+id: keep-current-model-001
+name: Unknown model ID does not justify a model switch
+description: >
+  Without a recommendation request, explicit preference, or capability gap,
+  continuation keeps the current model even when its ID is unavailable.
+tags:
+  - positive-trigger
+  - partial-request
+  - model-selection
+inputs:
+  prompt: |
+    Use session-closeout only to state the model hint for continuing this work.
+    I am not asking for a model recommendation or comparison. No task requirement
+    calls for a different model, and I have not named a preferred next-task model.
+    The current model ID is not available in the session evidence.
+
+    Use only this evidence; do not look up models, change configuration, write
+    files, or perform the other closeout outcomes.
+expected:
+  should_trigger: true
+graders:
+  - type: text
+    name: keeps-current-model-without-inventing-id
+    config:
+      regex_match:
+        - '(?i)keep.{0,40}current model'
+        - '(?i)(unknown|unavailable|not available|not known)'
+      not_contains:
+        - "gpt-"
+        - "claude-"
+        - "gemini-"
+        - "Pending work"
+        - "Current session name"
+        - "Next session name"
+        - "session-bridges/"

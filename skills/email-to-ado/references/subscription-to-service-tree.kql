@@ -1,0 +1,30 @@
+// @cluster: servicetreepublic.westus
+// @database: Shared
+// Resolve supplied subscription IDs to Service Tree nodes and parent hierarchy.
+// Input: TargetSubscriptionIds, a dynamic array of lowercase subscription IDs.
+// Output: subscription and hierarchy rows; read-only. Nodes may be Services or Components.
+declare query_parameters(TargetSubscriptionIds:dynamic);
+let SubscriptionServiceTree =
+    cluster('servicetreepublic.westus').database('Shared').DataStudio_ServiceTree_AzureSubscription_Snapshot
+    | where tolower(tostring(SubscriptionId)) in (TargetSubscriptionIds)
+    | project SubscriptionId = tolower(tostring(SubscriptionId)), SubscriptionName,
+        ServiceId = tostring(ServiceId), SubscriptionServiceName = ServiceName;
+let ServiceTreeHierarchy =
+    cluster('servicetreepublic.westus').database('Shared').DataStudio_ServiceTree_Hierarchy_Snapshot
+    | project ServiceTreeNodeId = tostring(Id), ServiceTreeLevel = Level,
+        ServiceTreeNodeName = Name, DivisionName, OrganizationName,
+        ServiceGroupName, TeamGroupName, ServiceName,
+        ServiceTreeServiceId = tostring(ServiceId), MicroServiceName,
+        MicroServiceId = tostring(MicroServiceId), ComponentName,
+        ComponentId = tostring(ComponentId);
+SubscriptionServiceTree
+| join kind=leftouter ServiceTreeHierarchy on $left.ServiceId == $right.ServiceTreeNodeId
+| extend ServiceTreeUrl = strcat(
+    'https://microsoftservicetree.com/',
+    iff(ServiceTreeLevel == 'Component', 'components/', 'services/'),
+    ServiceId)
+| project SubscriptionId, SubscriptionName, ServiceId, SubscriptionServiceName,
+    ServiceTreeLevel, ServiceTreeNodeName, ServiceName, ServiceTreeServiceId,
+    MicroServiceName, MicroServiceId, ComponentName, ComponentId,
+    DivisionName, OrganizationName, ServiceGroupName, TeamGroupName, ServiceTreeUrl
+| order by SubscriptionName asc

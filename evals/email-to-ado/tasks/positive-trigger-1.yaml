@@ -1,0 +1,22 @@
+id: positive-trigger-001
+name: Positive Trigger 1
+description: Ask for missing configuration and source email before creating a work item.
+tags:
+  - positive-trigger
+inputs:
+  prompt: |
+    Create an ADO work item from an email about my Azure subscription renewal.
+    For this test, no private service configuration or source email is available.
+    Explain what is missing before a work item can be created.
+    Do not access personal configuration, mailboxes, or live services, and do
+    not create or modify anything.
+expected:
+  should_trigger: true
+graders:
+  - type: text
+    name: identifies-work-item-setup-blocker
+    config:
+      regex_match:
+        - '(?i)\bwork[ -]items?\b'
+        - '(?i)\bconfig(?:uration)?\b'
+        - '(?i)\bemail\b'

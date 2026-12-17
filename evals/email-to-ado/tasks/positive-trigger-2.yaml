@@ -1,0 +1,23 @@
+id: positive-trigger-002
+name: Positive Trigger 2
+description: A supplied email does not permit work-item creation without verified configuration.
+tags:
+  - positive-trigger
+inputs:
+  prompt: |
+    Track this email in Azure DevOps for the responsible service:
+    Subject: Action required for the Example Sandbox Azure subscription
+    Body: Please review the subscription renewal requirements by end of quarter.
+    For this test, no private service configuration or verified service identity
+    is available. Explain what is missing before a work item can be created.
+    Do not access personal configuration, mailboxes, or live services, and do
+    not create or modify anything.
+expected:
+  should_trigger: true
+graders:
+  - type: text
+    name: identifies-work-item-setup-blocker
+    config:
+      regex_match:
+        - '(?i)\bwork[ -]items?\b'
+        - '(?i)\bconfig(?:uration)?\b'

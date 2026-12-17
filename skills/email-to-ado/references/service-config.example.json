@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "services": [
+    {
+      "service_id": "11111111-2222-3333-4444-555555555555",
+      "service_name": "Example service - replace with a verified service",
+      "route": {
+        "organization": "example-org",
+        "project": "ExampleProject",
+        "work_item_type": "Task",
+        "area_path": "ExampleProject\\ExampleService",
+        "title_prefix": "[Intake] ",
+        "tags": [],
+        "description_sections": [
+          "Request description",
+          "Affected resources and service",
+          "Requested outcome",
+          "References"
+        ]
+      }
+    }
+  ],
+  "ignored_services": []
+}

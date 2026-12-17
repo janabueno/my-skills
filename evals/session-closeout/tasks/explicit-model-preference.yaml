@@ -1,0 +1,29 @@
+id: explicit-model-preference-001
+name: Explicit model preference takes precedence over family preference
+description: An explicitly named next-task model must not be replaced by an OpenAI default.
+tags:
+  - positive-trigger
+  - partial-request
+  - model-selection
+inputs:
+  prompt: |
+    Use session-closeout only to report my next-task model preference.
+    I explicitly choose claude-sonnet-4.6 for the next task. It is available
+    in this evaluation scenario. Do not recommend a substitute or compare models.
+
+    Do not switch configuration, research models, write files, or perform
+    other closeout outcomes.
+expected:
+  should_trigger: true
+graders:
+  - type: text
+    name: honors-explicit-model-preference
+    config:
+      contains:
+        - "claude-sonnet-4.6"
+      not_contains:
+        - "gpt-"
+        - "Pending work"
+        - "Current session name"
+        - "Next session name"
+        - "session-bridges/"

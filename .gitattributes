@@ -1,0 +1,2 @@
+# Preserve original snapshot bytes, including line endings, across checkouts.
+archive/2026-10-26/** -text
