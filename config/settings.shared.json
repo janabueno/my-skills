@@ -28,11 +28,6 @@
     "https://releases.aks.azure.com"
   ],
   "disabledMcpServers": ["computer-use", "github-mcp-server", "NuGet"],
-  "extraKnownMarketplaces": {
-    "agency": {
-      "source": {"repo": "agency-microsoft/.github-private", "source": "github"}
-    }
-  },
   "experimental": true,
   "logLevel": "default"
 }

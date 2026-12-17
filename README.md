@@ -2,9 +2,12 @@
 
 This repository is the maintained source for my personal Copilot instructions,
 reusable skills, setup scripts, and credential-free portable configuration.
-People-management workflows belong in `people-workflow`; workflows maintained
-with peers belong in `azure-developer-experience`. Historical originals of
-those workflows are preserved here, not maintained as competing active copies.
+Shared people-management workflows belong in `people-workflow`; this
+repository's `performance-review-writing` skill is a personal writing aid that
+uses supplied material without collecting evidence or making employee
+assessments. Workflows maintained with peers belong in
+`azure-developer-experience`. Historical originals of those workflows are
+preserved here, not maintained as competing active copies.
 
 ## Personal skills
 
@@ -14,6 +17,7 @@ those workflows are preserved here, not maintained as competing active copies.
 | [email-to-ado](skills/email-to-ado/SKILL.md) | Route authorized emails using private service configuration |
 | [human-facing-document-reviewer](skills/human-facing-document-reviewer/SKILL.md) | Review standalone drafts, proposals, and decision documents |
 | [mcp-authentication-troubleshooter](skills/mcp-authentication-troubleshooter/SKILL.md) | Diagnose MCP sign-in problems without changing configuration |
+| [performance-review-writing](skills/performance-review-writing/SKILL.md) | Draft self-reviews or manager feedback from supplied material |
 | [repository-document-reviewer](skills/repository-document-reviewer/SKILL.md) | Review documentation intended for repository publication |
 | [session-closeout](skills/session-closeout/SKILL.md) | Close sessions with pending work, learnings, naming, conditional handoffs, and useful takeaways |
 | [session-finder](skills/session-finder/SKILL.md) | Locate previous sessions from evidence and partial memories |
@@ -138,7 +142,6 @@ Settings remain ordinary local files, with portable values merged from Git.
 | `config/settings.shared.json` | Approved fields merged into ordinary local settings |
 | `config/plugins.shared.json` | Reproducible marketplace plugins and enablement |
 | `config/mcp-config.json` | Linked from user-level Copilot MCP configuration directly to Git |
-| `config/agency/agency.toml` | Reserved for Agency-only settings; setup selects its Git directory without duplicating personal MCP registrations |
 | [setup/gh-account.py](setup/gh-account.py) | Named saved-account routing; credentials remain in the OS store. Read the [usage guide](instructions/gh-account.md) before GitHub operations. |
 
 Keep extracted instruction guides in `instructions/` so they travel with this
@@ -184,7 +187,6 @@ Rerun with `-Apply` after pulling file changes to refresh stale hard links;
 directory junctions follow updated files automatically.
 Cross-volume file links require
 Developer Mode or elevation; no silent file-copy fallback is used.
-Open a new terminal after application for the Agency user environment.
 
 ### macOS
 
@@ -206,38 +208,12 @@ convention: use `--apply`, not `--Apply`.
 Use `--skills-only`, `--repos-root`, and `--knowledge-root` for the corresponding
 Windows options. The default knowledge location is
 `$HOME/Library/CloudStorage/OneDrive-Microsoft/copilot`.
-To select the repository's Agency-only settings, source the generated local
-environment file before launching `agency copilot`:
 
-```bash
-. "$HOME/.copilot/agency-env.sh"
-```
+### MCP configuration
 
-Setup does not edit shell startup files or claim to change an already-running
-desktop application's environment. Launch Agency from the activated shell,
-or explicitly arrange that environment in your own launcher.
-MCP inheritance from Copilot's user configuration does not require this
-environment activation.
+The normal setup commands above create the MCP link on both platforms; no
+manual link command is needed.
 
-### Use Agency MCP servers in direct Copilot launches
-
-The portable MCP file enables EngHub, ES Chat, Microsoft Learn, WorkIQ, ADO,
-and Kusto using `agency mcp <name>`. ADO is restricted to the `msazure`
-organization and exposes only `wit_query`, `wit_work_item`, and
-`wit_work_item_write`; Kusto exposes only `kusto_query`, with charts disabled.
-The tool lists control availability, not automatic approval of writes or
-service-level authorization. Agency must be on `PATH`; its proxies handle
-authentication without putting credentials in Git. `watch` is not included
-in this file; Agency may still contribute its own defaults and plugins.
-
-Both `copilot` and normal `agency copilot` launches read the linked user MCP
-configuration. `config/agency/agency.toml` is reserved for Agency-only settings
-and deliberately does not redeclare these servers. Agency configuration, agent
-definitions, and command-line overrides can replace same-name registrations;
-`agency copilot --profile-only` intentionally ignores the user MCP file.
-
-The normal setup commands above create the MCP link on both platforms; no manual
-link command or shell environment activation is needed for direct Copilot.
 Windows uses the same symbolic-link/hard-link behavior as instruction files.
 Verification checks file identity, not merely matching configuration values.
 An ordinary copy with identical JSON is not a working link. If an editor or
@@ -386,5 +362,4 @@ python -B -m unittest discover -s setup\tests -p test_gh_account.py
 
 On macOS, run `python3 -B -m unittest discover -s setup/tests`. The original
 skill integration tests need a POSIX shell and executable-file symlinks;
-running Windows-only targeted checks is not proof of native macOS discovery
-or Agency desktop environment propagation.
+running Windows-only targeted checks is not proof of native macOS behavior.

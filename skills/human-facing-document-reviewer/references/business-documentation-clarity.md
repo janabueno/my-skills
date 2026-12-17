@@ -2,8 +2,9 @@
 
 Use this reference when reviewing or revising executive-facing summaries,
 funding proposals, roadmap alignments, initiative contracts, or status updates
-for senior decision-makers. Apply publication-specific audience and document
-contracts where required.
+for senior decision-makers. Apply applicable audience and publication
+requirements, including repository and path-scoped instructions when the
+document is intended for repository publication.
 
 ## Lead with the decision
 
@@ -31,7 +32,7 @@ a metric.
 Remove words that stretch sentences without adding meaning. Keep qualifications
 when they reflect genuine uncertainty or an unresolved decision.
 
-- "Due to the fact that we faced unexpected hurdles" -> "Delayed by [established cause]"
+- "Due to the fact that we faced unexpected hurdles" -> "Because we faced unexpected hurdles"
 - Avoid vague phrases such as "leverage synergies" and "moving forward."
 
 ## Scannable Alignment Structures
@@ -44,7 +45,7 @@ when they reflect genuine uncertainty or an unresolved decision.
 ## Active Structural Case Examples
 
 **Before:** "A determination was reached by the engineering leadership committee that further funding for the ADO migration will be required."  
-**After:** "Engineering leadership needs additional funding to complete the ADO migration."
+**After:** "The engineering leadership committee determined that the ADO migration will require further funding."
 
 **Before:** "In order for us to scale effectively to meet new hire needs, documentation updates are being prioritised."  
-**After:** "We are updating the onboarding docs to help new hires make their first commit sooner."
+**After:** "Documentation updates are being prioritised so we can scale effectively to meet new hires' needs."

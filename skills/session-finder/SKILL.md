@@ -1,6 +1,6 @@
 ---
 name: session-finder
-description: Locate prior Copilot or Agency sessions from partial memories, repositories, PRs, work items, artifacts, dates, or topics. Use when a user cannot find a session, needs related sessions, or suspects a transcript is missing or corrupted.
+description: Locate prior Copilot sessions from partial memories, repositories, PRs, work items, artifacts, dates, or topics. Use when a user cannot find a session, needs related sessions, or suspects a transcript is missing or corrupted.
 ---
 
 # Session Finder

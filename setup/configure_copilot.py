@@ -21,7 +21,6 @@ from pathlib import Path
 import shlex
 import shutil
 import subprocess
-import tomllib
 import uuid
 
 import configure_copilot_skills as skills
@@ -165,9 +164,6 @@ def load_configuration(root):
         check_portable(mcp, "MCP configuration")
         if not isinstance(mcp, dict) or not isinstance(mcp.get("mcpServers"), dict):
             raise skills.SetupError("MCP configuration must have an mcpServers object.")
-    agency_path = config / "agency" / "agency.toml"
-    if agency_path.exists():
-        check_portable(tomllib.loads(agency_path.read_text(encoding="utf-8")), "Agency configuration")
     for path in [root / "copilot-instructions.md", *(root / "instructions").glob("*.instructions.md")]:
         if not path.is_file():
             raise skills.SetupError(f"Instruction source is missing: {path}")
@@ -336,39 +332,6 @@ def prepare_hooks(home, knowledge, state):
     return target
 
 
-def agency_apply(root, home, state):
-    directory = root / "config" / "agency"
-    if not (directory / "agency.toml").is_file():
-        return
-    if WINDOWS:
-        import winreg
-        with winreg.CreateKey(winreg.HKEY_CURRENT_USER, "Environment") as key:
-            if "agency_previous" not in state:
-                try:
-                    previous, _ = winreg.QueryValueEx(key, "AGENCY_GLOBAL_CONFIG_PATH")
-                except FileNotFoundError:
-                    previous = None
-                state["agency_previous"] = previous
-                save(state)
-            winreg.SetValueEx(key, "AGENCY_GLOBAL_CONFIG_PATH", 0, winreg.REG_SZ, str(directory))
-        os.environ["AGENCY_GLOBAL_CONFIG_PATH"] = str(directory)
-    else:
-        path = home / "agency-env.sh"
-        if path.exists() and "agency_env_created" not in state:
-            raise skills.SetupError(f"Existing Agency activation file needs manual review: {path}")
-        if path.exists() and path.read_text() != agency_activation(directory):
-            raise skills.SetupError(f"Agency activation file was changed locally: {path}")
-        state["agency_env_created"] = True
-        save(state)
-        path.write_text(agency_activation(directory), encoding="utf-8")
-        path.chmod(0o600)
-
-
-def agency_activation(directory):
-    return ("# Generated local Agency environment; source before launching Agency.\n"
-            f"export AGENCY_GLOBAL_CONFIG_PATH={shlex.quote(str(directory))}\n")
-
-
 def verify(root, args, shared, plugins):
     skills.console("\nVerification", color="36")
     home = home_path()
@@ -403,22 +366,6 @@ def verify(root, args, shared, plugins):
         }
         if skills.read_json(home / "personal-hooks" / "session-workspace.json") != expected_hook:
             raise skills.SetupError("Generated OneDrive access hook does not match this computer's knowledge path.")
-    if (root / "config" / "agency" / "agency.toml").exists():
-        if WINDOWS:
-            import winreg
-            try:
-                with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Environment") as key:
-                    value, _ = winreg.QueryValueEx(key, "AGENCY_GLOBAL_CONFIG_PATH")
-            except FileNotFoundError as error:
-                raise skills.SetupError("Agency user environment is missing.") from error
-            if Path(value).resolve() != (root / "config" / "agency").resolve():
-                raise skills.SetupError("Agency user environment does not point to the Git configuration.")
-        elif not (home / "agency-env.sh").exists():
-            raise skills.SetupError("Agency activation file is missing.")
-        else:
-            if (home / "agency-env.sh").read_text() != agency_activation(root / "config" / "agency"):
-                raise skills.SetupError("Agency activation file does not match the Git configuration.")
-            print(f"\nAgency requires shell activation: . {shlex.quote(str(home / 'agency-env.sh'))}")
     skills.console("\nVerification passed.", color="32")
     print("Managed files, settings, plugin selection, and skill sources verified.")
     print("Not checked: Git trust and live tool authentication.")
@@ -485,18 +432,6 @@ def rollback(home):
         skills.write_json_atomic(mcp_path, current)
         state["mcp_restored"] = True
         save(state)
-    if WINDOWS and "agency_previous" in state:
-        import winreg
-        with winreg.CreateKey(winreg.HKEY_CURRENT_USER, "Environment") as key:
-            if state["agency_previous"] is None:
-                try:
-                    winreg.DeleteValue(key, "AGENCY_GLOBAL_CONFIG_PATH")
-                except FileNotFoundError:
-                    pass
-            else:
-                winreg.SetValueEx(key, "AGENCY_GLOBAL_CONFIG_PATH", 0, winreg.REG_SZ, state["agency_previous"])
-    elif state.get("agency_env_created"):
-        (home / "agency-env.sh").unlink(missing_ok=True)
     state["status"] = "rolled_back"
     save(state)
     skills.console("\nBootstrap files and managed settings rolled back.", color="32")
@@ -547,7 +482,6 @@ def apply(root, args, shared, plugins):
                 command(["copilot", "plugin", "install", entry["source"]])
             if installed.get(entry["source"]) is not entry["enabled"]:
                 command(["copilot", "plugin", "enable" if entry["enabled"] else "disable", entry["source"]])
-        agency_apply(root, home, state)
         skill_command(args, root, "apply")
         verify(root, args, shared, plugins)
         state["status"] = "applied"
@@ -615,7 +549,7 @@ def main(argv=None):
             skills.console("\nPreview", color="36")
             skills.console(f"Preview only. Apply will fast-forward clean stable clones in {args.repos_root}.", color="33")
             print(f"Global instructions: {ROOT / 'copilot-instructions.md'} and {ROOT / 'instructions'}")
-            print("Portable settings, selected plugins, optional MCP/Agency files, and local hooks will be configured.")
+            print("Portable settings, selected plugins, optional MCP configuration, and local hooks will be configured.")
             if (ROOT / "config" / "mcp-config.json").is_file():
                 state_path = home_path() / STATE_NAME
                 check_mcp_link(ROOT, home_path(), skills.read_json(state_path) if state_path.exists() else {})

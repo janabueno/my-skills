@@ -1,6 +1,6 @@
 ---
 name: mcp-authentication-troubleshooter
-description: "Investigate MCP sign-in failures, repeated authentication prompts, and success-then-failure messages; propose evidence-based fixes without changing credentials or configuration. USE FOR: MCP authentication, OAuth, Entra, sign-in loops, token refresh, HTTP versus local MCP, Agency authentication, Azure CLI authentication."
+description: "Investigate MCP sign-in failures, repeated authentication prompts, and success-then-failure messages; propose evidence-based fixes without changing credentials or configuration. USE FOR: MCP authentication, OAuth, Entra, sign-in loops, token refresh, HTTP versus local MCP, Azure CLI authentication."
 ---
 
 # MCP authentication troubleshooter

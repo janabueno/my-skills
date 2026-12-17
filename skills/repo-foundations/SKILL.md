@@ -17,7 +17,7 @@ Assess-only overrides both new- and existing-repository defaults. An explicit na
 
 Read applicable repository and path-scoped instructions before editing. Inspect the branch, remotes, working tree, index, and existing worktrees. Respect the user's worktree and branch-ownership policies: use a dedicated task worktree for repository edits unless an explicit exception applies; never modify someone else's branch without authorization. An empty repository may have no commit from which to create a worktree; explain that constraint and obtain authorization for an initial checkout edit rather than making an unsolicited bootstrap commit. Preserve unrelated changes and staging.
 
-This is an independent repository workflow, not a fork or invocation of Agency's repo-ai-bootstrapper. Preserve repository-owner rules and bootstrapper `[CURATED]` sections. Do not replace established instructions with personal preferences, automatically install/configure plugins or MCP servers, or add telemetry, dashboards, readiness reports, or a CI framework. Leave changes uncommitted; no push or PR unless separately requested.
+This is an independent repository workflow. Preserve repository-owner rules and explicitly curated sections in existing guidance. Do not replace established instructions with personal preferences, automatically install/configure plugins or MCP servers, or add telemetry, dashboards, readiness reports, or a CI framework. Leave changes uncommitted; no push or PR unless separately requested.
 
 ## 1. Inspect the Contributor Path
 

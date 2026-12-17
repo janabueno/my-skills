@@ -24,9 +24,11 @@ when the actor is unknown or does not matter.
 ## Direct and Concise Writing
 
 **Before:** "In order to be able to debug, you will need to have access to logs."  
-**After:** "To debug, access the logs."
+**After:** "Debugging requires access to the logs."
 
-Eliminate: "In order to", "It is necessary that", "You will need to", "Please note that"
+Remove filler only when doing so preserves prerequisites, obligations, and
+uncertainty. For example, shorten "in order to" to "to"; do not remove a
+requirement merely because it uses "need" or "necessary."
 
 ## Clear Procedural Steps
 
@@ -38,21 +40,42 @@ Use numbered lists with action verbs:
 
 ## Strong Verbs
 
-- "Make changes to" → "Change"
-- "Perform an update" → "Update"
-- "Make use of" → "Use"
-- "Execute the script execution" → "Run the script"
+- "Make changes to" -> "Change"
+- "Perform an update" -> "Update"
+- "Make use of" -> "Use"
+- "Execute the script execution" -> "Run the script"
 
 ## Eliminate Redundancy
 
-- "At this point in time" → "Now"
-- "End result" → "Result"
-- "Future plans" → "Plans"
+- "At this point in time" -> "Now"
+- "End result" -> "Result"
+- "Future plans" -> "Plans"
 
-## Put the action first when useful
+## Put conditions before actions
 
-**Before:** "After reviewing logs, checking config, and ensuring dependencies, you can start the build."  
-**After:** "Review logs, check configuration and dependencies, then start the build."
+State a prerequisite or condition before the instruction it controls. Do not
+move it after an action merely to lead with a verb. Use separate steps for
+actions that require separate checks.
+
+**Before:** "Restart the service if the health check fails."
+
+**After:** "If the health check fails, restart the service."
+
+Keep a warning before the hazardous action. Keep its consequence and required
+precaution; a shorter instruction is not better if the reader acts too soon.
+
+## Keep terms and references unambiguous
+
+Use the document's established technical term, even when a shorter synonym
+exists. Define unfamiliar terms rather than replacing precise names with
+broader words.
+
+**Before:** "The client sends a request to the service. It retries after a timeout."
+
+**After, if the client retries:** "The client sends a request to the service. The client retries after a timeout."
+
+If the source does not establish which component retries, flag the ambiguity.
+Do not choose an actor to make the sentence active or shorter.
 
 ## Clear Headings
 

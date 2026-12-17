@@ -302,7 +302,7 @@ class PersonalSetupTests(unittest.TestCase):
     def test_apply_preserves_explicit_repository_mcp_link(self):
         source = self.root / "config" / "mcp-config.json"
         skills.write_json_atomic(source, {
-            "mcpServers": {"managed": {"type": "stdio", "command": "agency", "args": ["mcp", "enghub"]}},
+            "mcpServers": {"managed": {"type": "stdio", "command": "example-mcp", "args": ["serve"]}},
         })
         destination = self.home / "mcp-config.json"
         setup.create_link(destination, source)
@@ -496,19 +496,6 @@ class PersonalSetupTests(unittest.TestCase):
             personal["re-enable-skills"] = [skill["name"]]
             with self.assertRaisesRegex(skills.SetupError, "requested enablement"):
                 setup.verify_skill_sources(selected, self.repos)
-
-    def test_macos_agency_activation_is_local_and_quoted(self):
-        directory = self.root / "config" / "agency"
-        directory.mkdir()
-        (directory / "agency.toml").write_text("[mcps.builtins]\nworkiq = true\n")
-        state = {"home": str(self.home), "links": {}, "settings": None, "status": "applying"}
-        with mock.patch.object(setup, "WINDOWS", False):
-            setup.agency_apply(self.root, self.home, state)
-        content = (self.home / "agency-env.sh").read_text()
-        self.assertIn("export AGENCY_GLOBAL_CONFIG_PATH=", content)
-        self.assertIn(str(directory), content)
-        self.assertFalse((self.base / ".zshrc").exists())
-
 
 class ConsoleOutputTests(unittest.TestCase):
     def test_color_is_only_used_for_supported_interactive_output(self):
