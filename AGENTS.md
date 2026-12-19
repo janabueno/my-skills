@@ -10,8 +10,6 @@ Read [README.md](README.md) for the catalog and authoritative destinations.
 - `archive/` contains historical originals, not instructions for this
   repository or installable current skills. Do not apply their procedures or
   edit them to match later destination changes.
-- Preserve archived source bytes and their `catalog.json` hashes. Add a new
-  dated snapshot if another explicitly authorized capture is needed.
 - Do not add people-management or peer-shared workflows as active duplicates.
   Update their designated repository instead.
 - Do not change installed links, personal configuration, or OneDrive sources

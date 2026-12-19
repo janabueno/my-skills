@@ -100,20 +100,6 @@ python "$fakeCopilot" %*
                 path = 'skills'
                 enabled = $true
                 're-enable-skills' = @('human-facing-document-reviewer', 'repository-document-reviewer')
-            },
-            [ordered]@{
-                id = 'people'
-                repository = 'people-workflow'
-                path = '.github/skills'
-                enabled = $false
-                're-enable-skills' = @()
-            },
-            [ordered]@{
-                id = 'shared'
-                repository = 'azure-developer-experience'
-                path = '.github/skills'
-                enabled = $false
-                're-enable-skills' = @()
             }
         )
     }

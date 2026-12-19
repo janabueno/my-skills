@@ -7,20 +7,6 @@
       "path": "skills",
       "enabled": true,
       "re-enable-skills": []
-    },
-    {
-      "id": "people",
-      "repository": "people-workflow",
-      "path": ".github/skills",
-      "enabled": false,
-      "re-enable-skills": []
-    },
-    {
-      "id": "shared",
-      "repository": "azure-developer-experience",
-      "path": ".github/skills",
-      "enabled": true,
-      "re-enable-skills": []
     }
   ]
 }

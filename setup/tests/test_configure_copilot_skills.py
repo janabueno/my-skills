@@ -177,18 +177,13 @@ class CopilotSkillSetupTests(unittest.TestCase):
                 encoding="utf-8",
             )
 
-    def _write_manifest(self, enabled=None):
-        enabled = enabled or {"personal": True, "people": False, "shared": False}
+    def _write_manifest(self):
         document = {
             "schema_version": 1,
             "collections": [
                 {"id": "personal", "repository": "automatic-carnival", "path": "skills",
-                 "enabled": enabled["personal"],
+                 "enabled": True,
                  "re-enable-skills": ["human-facing-document-reviewer", "repository-document-reviewer"]},
-                {"id": "people", "repository": "people-workflow", "path": ".github/skills",
-                 "enabled": enabled["people"], "re-enable-skills": []},
-                {"id": "shared", "repository": "azure-developer-experience", "path": ".github/skills",
-                 "enabled": enabled["shared"], "re-enable-skills": []},
             ],
         }
         self.manifest.write_text(json.dumps(document, indent=2), encoding="utf-8")
@@ -339,15 +334,6 @@ class CopilotSkillSetupTests(unittest.TestCase):
             "human-facing-document-reviewer",
             "repository-document-reviewer",
         })
-
-    def test_optional_collection_is_registered_only_when_selected(self):
-        people_root = self.repos / "people-workflow" / ".github" / "skills"
-        self._create_skills(people_root, ["people-example"])
-        self._write_manifest({"personal": True, "people": True, "shared": False})
-        result = self._run()
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("Register collection people", result.stdout)
-        self.assertNotIn("Register collection shared", result.stdout)
 
     def test_malformed_manifest_and_ordinary_legacy_path_fail_without_mutation(self):
         self.manifest.write_text("{", encoding="utf-8")

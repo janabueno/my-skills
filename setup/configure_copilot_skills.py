@@ -16,8 +16,6 @@ from typing import Any
 
 COLLECTIONS = {
     "personal": ("automatic-carnival", Path("skills")),
-    "people": ("people-workflow", Path(".github/skills")),
-    "shared": ("azure-developer-experience", Path(".github/skills")),
 }
 PERSONAL_SKILLS = {
     "eli5-first",
@@ -171,11 +169,9 @@ def load_manifest(path: Path) -> list[dict[str, Any]]:
             isinstance(name, str) and name for name in names
         ) or len(set(names)) != len(names):
             raise SetupError(f"Collection {collection_id!r} has invalid re-enable-skills.")
-        if collection_id != "personal" and names:
-            raise SetupError(f"Only the personal collection may request explicit skill enablement.")
         by_id[collection_id] = entry
     if set(by_id) != set(COLLECTIONS):
-        raise SetupError("The manifest must declare personal, people, and shared collections.")
+        raise SetupError("The manifest must declare the personal collection.")
     return [by_id[key] for key in COLLECTIONS if by_id[key]["enabled"]]
 
 

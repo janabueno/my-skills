@@ -465,13 +465,22 @@ class PersonalSetupTests(unittest.TestCase):
             self.assertEqual(setup.main(["--repos-root", str(self.repos), "--apply"]), 1)
         refresh.assert_not_called()
 
-    def test_stale_collection_warning_is_read_only(self):
-        people = (self.repos / "people-workflow" / ".github" / "skills").resolve()
-        skills.write_json_atomic(self.home / "settings.json", {"skillDirectories": [str(people)]})
-        original = (self.home / "settings.json").read_bytes()
-        with mock.patch.object(setup, "git", return_value="revision"), redirect_stdout(io.StringIO()) as output:
+    def test_default_manifest_reports_only_the_personal_clone(self):
+        with mock.patch.object(setup, "git", return_value="revision") as git, redirect_stdout(io.StringIO()):
             setup.report_sources(skills.load_manifest(self.root / "config" / "skills.shared.json"), self.repos)
-        self.assertIn("people remains registered", output.getvalue())
+        git.assert_called_once_with(self.root, "rev-parse", "HEAD")
+
+    def test_stale_collection_warning_is_read_only(self):
+        personal = (self.root / "skills").resolve()
+        skills.write_json_atomic(self.home / "settings.json", {"skillDirectories": [str(personal)]})
+        original = (self.home / "settings.json").read_bytes()
+        manifest = self.root / "config" / "skills.shared.json"
+        document = skills.read_json(manifest)
+        document["collections"][0]["enabled"] = False
+        skills.write_json_atomic(manifest, document)
+        with redirect_stdout(io.StringIO()) as output:
+            setup.report_sources(skills.load_manifest(manifest), self.repos)
+        self.assertIn("personal remains registered", output.getvalue())
         self.assertEqual((self.home / "settings.json").read_bytes(), original)
 
     def test_duplicate_selected_skill_is_not_verified(self):

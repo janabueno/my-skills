@@ -2,22 +2,20 @@
 
 This repository is the maintained source for my personal Copilot instructions,
 reusable skills, setup scripts, and credential-free portable configuration.
-Shared people-management workflows belong in `people-workflow`; this
-repository's `performance-review-writing` skill is a personal writing aid that
-uses supplied material without collecting evidence or making employee
-assessments. Workflows maintained with peers belong in
-`azure-developer-experience`. Historical originals of those workflows are
-preserved here, not maintained as competing active copies.
+The `performance-review-writing` skill is a personal writing aid that uses
+supplied material without collecting evidence or making employee assessments.
 
 ## Personal skills
 
 | Skill | Purpose |
 | --- | --- |
+| [build-cicd-investment-analysis](skills/build-cicd-investment-analysis/SKILL.md) | Evaluate CI/CD investments |
 | [eli5-first](skills/eli5-first/SKILL.md) | Explain the mental model before technical detail |
 | [email-to-ado](skills/email-to-ado/SKILL.md) | Route authorized emails using private service configuration |
 | [human-facing-document-reviewer](skills/human-facing-document-reviewer/SKILL.md) | Review standalone drafts, proposals, and decision documents |
 | [mcp-authentication-troubleshooter](skills/mcp-authentication-troubleshooter/SKILL.md) | Diagnose MCP sign-in problems without changing configuration |
 | [performance-review-writing](skills/performance-review-writing/SKILL.md) | Draft self-reviews or manager feedback from supplied material |
+| [repo-foundations](skills/repo-foundations/SKILL.md) | Review baseline repository documentation and contribution guidance |
 | [repository-document-reviewer](skills/repository-document-reviewer/SKILL.md) | Review documentation intended for repository publication |
 | [session-closeout](skills/session-closeout/SKILL.md) | Close sessions with pending work, learnings, naming, conditional handoffs, and useful takeaways |
 | [session-finder](skills/session-finder/SKILL.md) | Locate previous sessions from evidence and partial memories |
@@ -100,28 +98,12 @@ collection registration, use `copilot skill remove $optIn` on Windows or
 sessions and do not delete Git content. Normal setup neither registers nor
 removes this collection; once registered, Git pulls update its source directly.
 
-## Workflows maintained elsewhere
-
-| Original skill | Maintained destination |
-| --- | --- |
-| `connect-goals-review` | `people-workflow`: shared Connect goal-review guidance used by self-writing and manager-review skills |
-| `connect-performance-review` | `people-workflow`: self-writing, manager review, people evidence, and talent-card workflows according to the requested output |
-| `promotion-feedback-drafting` | `people-workflow`: `promotion-support` |
-| `build-cicd-investment-analysis` | `azure-developer-experience`: same skill name |
-| `okr-review` | `azure-developer-experience`: same skill name |
-| `repo-foundations` | `azure-developer-experience`: same skill name |
-| `repo-policy-review` | `azure-developer-experience`: same skill name |
-| `work-tracking-governance` | `azure-developer-experience`: same skill name |
-
-See [archive](archive/README.md) for untouched originals, exact destination
-paths, and consolidation boundaries. Do not install those snapshots.
-
 ## Copilot CLI setup
 
 The setup is personal, not a generic installer for peers. It defaults to
 **read-only preview**, with explicit apply and verification on both platforms.
 Python 3.12 or newer, Git, and Copilot CLI must be available on `PATH`.
-Each selected repository must be a clean primary clone on `main` beneath the
+Use a clean primary clone of `automatic-carnival` on `main` beneath the
 repositories root (default: `$HOME/repos`). Apply refuses task worktrees,
 unexpected origins/branches, and unpushed or divergent commits.
 
@@ -137,8 +119,8 @@ Settings remain ordinary local files, with portable values merged from Git.
 | Source | Installed behavior |
 | --- | --- |
 | `copilot-instructions.md`, `instructions/` | Linked directly from user-level Copilot instruction locations to Git |
-| `skills/` and selected peer collections | Git paths registered through native `skillDirectories`; not copied |
-| `config/skills.shared.json` | Repository names and relative paths; personal selected, peer/people optional |
+| `skills/` | Git path registered through native `skillDirectories`; not copied |
+| `config/skills.shared.json` | Selects the personal collection and lists any skills to explicitly re-enable |
 | `config/settings.shared.json` | Approved fields merged into ordinary local settings |
 | `config/plugins.shared.json` | Reproducible marketplace plugins and enablement |
 | `config/mcp-config.json` | Linked from user-level Copilot MCP configuration directly to Git |
@@ -242,16 +224,15 @@ before setup is left untouched.
 
 ### Updates, optional collections, and local additions
 
-On apply, setup fetches and fast-forwards each selected clean stable clone.
-If the personal clone changes, setup restarts once to load the revised code
+On apply, setup fetches and fast-forwards the selected personal clone.
+If it changes, setup restarts once to load the revised code
 and manifest. Preview/verify do not fetch or update Git. Apply cannot run
 from a task worktree; publish and pull reviewed changes into the stable clone
 first. Git authentication is separate from Copilot/MCP authentication.
 
-To enable a peer or people collection, clone its designated repository and
-change `enabled` in `config/skills.shared.json`. Only selected clones are
-required. Setup neither clones repositories nor automatically trusts them.
-It registers skills, not the peer repository's instructions.
+Setup does not clone or register skills from other repositories, and it does
+not automatically trust the personal clone. If you supply a custom skill
+manifest from an older setup, remove any other collection entries.
 
 `re-enable-skills` lists personal skills that setup explicitly turns back on
 if disabled. It is not an allowlist: registering a collection makes all its
@@ -335,11 +316,6 @@ setup. Instructions are installed through supported user-level instruction
 paths; registering a skill collection alone does not make instructions global.
 
 ## Provenance and safe maintenance
-
-[catalog.json](catalog.json) records the source-relative paths and original
-SHA-256 hashes captured on 2026-10-26. Hashes describe original source bytes,
-not subsequently adapted active skills. Archived bundles must match those
-hashes; active skills may evolve.
 
 Finder metadata, an unrelated operational report inside `session-closeout`,
 and the operational subscription snapshot were excluded. Sources were not
