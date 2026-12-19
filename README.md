@@ -331,7 +331,7 @@ The setup helpers have isolated regression tests with temporary files/clones,
 mocked CLI commands, and native fixture links. From the repository root:
 
 ```powershell
-powershell.exe -NoProfile -File .\setup\tests\test-configure-copilot-skills.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\setup\tests\test-configure-copilot-skills.ps1
 python -B -m unittest discover -s setup\tests -p test_personal_setup.py
 python -B -m unittest discover -s setup\tests -p test_gh_account.py
 ```

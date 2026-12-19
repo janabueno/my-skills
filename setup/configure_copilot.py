@@ -89,7 +89,7 @@ def remove_link(path):
 def create_link(path, target):
     path.parent.mkdir(parents=True, exist_ok=True)
     if WINDOWS:
-        command(["powershell.exe", "-NoProfile", "-File", str(ROOT / "setup" / "link-copilot-path.ps1"),
+        command(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(ROOT / "setup" / "link-copilot-path.ps1"),
                  "-Path", str(path), "-Target", str(target)])
     else:
         path.symlink_to(target, target_is_directory=target.is_dir())
@@ -218,7 +218,7 @@ def skill_command(args, root, action):
     if action:
         arguments.append("--" + action)
     if WINDOWS:
-        ps_arguments = ["powershell.exe", "-NoProfile", "-File", str(root / "setup" / "configure-copilot-skills.ps1"),
+        ps_arguments = ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(root / "setup" / "configure-copilot-skills.ps1"),
                         "-ManifestPath", str(root / "config" / "skills.shared.json"), "-ReposRoot", str(args.repos_root)]
         if args.knowledge_root:
             ps_arguments += ["-LegacySkillsTarget", str(args.knowledge_root / "skills")]
