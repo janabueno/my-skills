@@ -68,7 +68,7 @@ keeps Git as the source; a file source would create a separate copy.
 From PowerShell, using the stable clone:
 
 ```powershell
-$optIn = Join-Path $HOME 'repos\my-skills\skills-opt-in\copilot'
+$optIn = Join-Path $HOME 'repos\automatic-carnival\skills-opt-in\copilot'
 copilot skill add $optIn
 copilot skill list
 ```
@@ -76,7 +76,7 @@ copilot skill list
 On macOS:
 
 ```bash
-opt_in="$HOME/repos/my-skills/skills-opt-in/copilot"
+opt_in="$HOME/repos/automatic-carnival/skills-opt-in/copilot"
 copilot skill add "$opt_in"
 copilot skill list
 ```
@@ -163,10 +163,10 @@ and caches stay on each computer. No setup path provisions another AI client.
 
 ### Windows
 
-Use the stable clone at `$HOME\repos\my-skills`. From PowerShell:
+Use the stable clone at `$HOME\repos\automatic-carnival`. From PowerShell:
 
 ```powershell
-$setup = Join-Path $HOME 'repos\my-skills\setup\configure-copilot.ps1'
+$setup = Join-Path $HOME 'repos\automatic-carnival\setup\configure-copilot.ps1'
 & $setup
 # After reviewing the preview:
 & $setup -Apply
@@ -193,7 +193,7 @@ Developer Mode or elevation; no silent file-copy fallback is used.
 From the stable clone:
 
 ```bash
-cd "$HOME/repos/my-skills"
+cd "$HOME/repos/automatic-carnival"
 sh setup/configure-copilot.sh
 # After reviewing the preview:
 sh setup/configure-copilot.sh --apply
@@ -307,9 +307,9 @@ Publishing is a separate, explicit operation; any computer can prepare a
 reviewable Git change:
 
 ```powershell
-python "$HOME\repos\my-skills\setup\publish_copilot_settings.py"
+python "$HOME\repos\automatic-carnival\setup\publish_copilot_settings.py"
 # After reviewing the preview:
-python "$HOME\repos\my-skills\setup\publish_copilot_settings.py" --apply
+python "$HOME\repos\automatic-carnival\setup\publish_copilot_settings.py" --apply
 ```
 
 On macOS use `sh setup/publish-copilot-settings.sh`, then add `--apply`.

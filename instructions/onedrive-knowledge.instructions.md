@@ -8,7 +8,7 @@ Use the OneDrive-synced `copilot` directory as the durable personal knowledge
 store across Copilot sessions.
 
 Maintain portable instructions, skills, setup scripts, and reviewed
-credential-free configuration in the personal `my-skills` Git repository.
+credential-free configuration in the personal `automatic-carnival` Git repository.
 OneDrive bootstrap scripts delegate to that repository. Do not maintain
 competing edited instruction or skill copies in OneDrive.
 

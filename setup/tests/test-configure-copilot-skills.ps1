@@ -56,7 +56,7 @@ $repoRoot = Join-Path $testRoot 'repo roots with spaces'
 $copilotHome = Join-Path $testRoot 'copilot home'
 $legacyRoot = Join-Path $testRoot 'OneDrive skills'
 $manifestPath = Join-Path $testRoot 'skills.shared.json'
-$personalRoot = Join-Path $repoRoot 'my-skills\skills'
+$personalRoot = Join-Path $repoRoot 'automatic-carnival\skills'
 $setupPath = Join-Path $PSScriptRoot '..\configure-copilot-skills.ps1'
 $fakeCopilot = Join-Path $PSScriptRoot 'fake_copilot.py'
 $originalCopilotHome = $env:COPILOT_HOME
@@ -96,7 +96,7 @@ python "$fakeCopilot" %*
         collections = @(
             [ordered]@{
                 id = 'personal'
-                repository = 'my-skills'
+                repository = 'automatic-carnival'
                 path = 'skills'
                 enabled = $true
                 're-enable-skills' = @('human-facing-document-reviewer', 'repository-document-reviewer')

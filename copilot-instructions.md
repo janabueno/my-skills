@@ -80,7 +80,7 @@ mean analyze and provide feedback, not edit, commit, or push.
 Prefer `gh` through the maintained account-routing helper over GitHub MCP.
 Before GitHub operations, read the [usage guide](instructions/gh-account.md) for host,
 profile, and invocation rules. Resolve the guide from the maintained clone at
-`$HOME/repos/my-skills` on either OS, not the installed `.copilot` link location.
+`$HOME/repos/automatic-carnival` on either OS, not the installed `.copilot` link location.
 Verify the intended account and repository access before writes; ask if the
 mapping is unclear. Never switch global authentication or print/save credentials.
 

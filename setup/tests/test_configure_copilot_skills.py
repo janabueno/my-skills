@@ -152,7 +152,7 @@ class CopilotSkillSetupTests(unittest.TestCase):
             (self.bin / "copilot").symlink_to(FAKE_COPILOT)
         self.manifest = self.root / "skills.shared.json"
         self.legacy = self.root / "onedrive skills"
-        self.personal_root = self.repos / "my-skills" / "skills"
+        self.personal_root = self.repos / "automatic-carnival" / "skills"
         self._create_skills(self.personal_root, PERSONAL)
         self._create_skills(self.legacy, PERSONAL + [
             "connect-goals-review",
@@ -182,7 +182,7 @@ class CopilotSkillSetupTests(unittest.TestCase):
         document = {
             "schema_version": 1,
             "collections": [
-                {"id": "personal", "repository": "my-skills", "path": "skills",
+                {"id": "personal", "repository": "automatic-carnival", "path": "skills",
                  "enabled": enabled["personal"],
                  "re-enable-skills": ["human-facing-document-reviewer", "repository-document-reviewer"]},
                 {"id": "people", "repository": "people-workflow", "path": ".github/skills",

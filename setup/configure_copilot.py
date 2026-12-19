@@ -525,7 +525,7 @@ def main(argv=None):
                 path = home_path() / name
                 if path.exists() and skills.read_json(path)["status"] in bad_statuses:
                     raise skills.SetupError(f"Unfinished recovery record: {path}. Roll back before updating or applying.")
-            if ROOT != (args.repos_root / "my-skills").resolve():
+            if ROOT != (args.repos_root / "automatic-carnival").resolve():
                 raise skills.SetupError("Apply must run from the selected stable personal clone, not a task worktree.")
             skills.console("\nUpdating selected repositories", color="36")
             if refresh_clones(entries, args.repos_root):

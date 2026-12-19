@@ -15,7 +15,7 @@ from typing import Any
 
 
 COLLECTIONS = {
-    "personal": ("my-skills", Path("skills")),
+    "personal": ("automatic-carnival", Path("skills")),
     "people": ("people-workflow", Path(".github/skills")),
     "shared": ("azure-developer-experience", Path(".github/skills")),
 }

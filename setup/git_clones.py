@@ -40,7 +40,7 @@ def inspect_clone(root, repository):
         host, path = match.groups()
     if host not in {"github.com", "msft.ghe.com"} or path.rstrip("/").rsplit("/", 1)[-1].removesuffix(".git").casefold() != repository.casefold():
         raise SetupError(f"Origin does not match the selected repository: {root}")
-    if repository == "my-skills" and path.strip("/").removesuffix(".git") != "janainag_microsoft/my-skills":
+    if repository == "automatic-carnival" and path.strip("/").removesuffix(".git") != "janabueno/automatic-carnival":
         raise SetupError(f"Unexpected personal repository identity: {root}")
     return git(root, "rev-parse", "HEAD")
 
@@ -58,4 +58,4 @@ def refresh_clones(entries, repos_root):
         git(root, "merge", "--ff-only", "FETCH_HEAD")
         after[repository] = git(root, "rev-parse", "HEAD")
         console(f"Clone {repository}: {after[repository]}", color="32")
-    return before.get("my-skills") != after.get("my-skills")
+    return before.get("automatic-carnival") != after.get("automatic-carnival")

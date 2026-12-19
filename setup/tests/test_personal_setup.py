@@ -70,7 +70,7 @@ class PersonalSetupTests(unittest.TestCase):
         self.temporary = tempfile.TemporaryDirectory(prefix="personal setup ")
         self.base = Path(self.temporary.name).resolve()
         self.repos = self.base / "repos"
-        self.root = self.repos / "my-skills"
+        self.root = self.repos / "automatic-carnival"
         self.home = self.base / "copilot home"
         self.home.mkdir()
         (self.root / "config").mkdir(parents=True)
@@ -548,30 +548,54 @@ class PortableExportTests(unittest.TestCase):
 
 
 class CloneRefreshTests(unittest.TestCase):
+    def test_personal_clone_requires_this_github_identity(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / ".git").mkdir()
+            for origin in (
+                "https://github.com/janabueno/automatic-carnival.git",
+                "git@github.com:janabueno/automatic-carnival.git",
+            ):
+                with self.subTest(origin=origin):
+                    responses = [str(root), "", "main", origin, "commit"]
+                    with mock.patch.object(git_clones, "git", side_effect=responses):
+                        self.assertEqual(
+                            git_clones.inspect_clone(root, "automatic-carnival"),
+                            "commit",
+                        )
+
+            responses = [
+                str(root), "", "main",
+                "https://github.com/someone-else/automatic-carnival.git",
+            ]
+            with mock.patch.object(git_clones, "git", side_effect=responses):
+                with self.assertRaisesRegex(git_clones.SetupError, "Unexpected personal repository identity"):
+                    git_clones.inspect_clone(root, "automatic-carnival")
+
     def test_dirty_worktree_and_unexpected_origins_are_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             with self.assertRaisesRegex(skills.SetupError, "primary clone"):
-                git_clones.inspect_clone(root, "my-skills")
+                git_clones.inspect_clone(root, "automatic-carnival")
             (root / ".git").mkdir()
             responses = [str(root), " M changed"]
             with mock.patch.object(git_clones, "git", side_effect=responses):
                 with self.assertRaisesRegex(skills.SetupError, "dirty"):
-                    git_clones.inspect_clone(root, "my-skills")
+                    git_clones.inspect_clone(root, "automatic-carnival")
             responses = [str(root), "", "feature"]
             with mock.patch.object(git_clones, "git", side_effect=responses):
                 with self.assertRaisesRegex(skills.SetupError, "unexpected branch"):
-                    git_clones.inspect_clone(root, "my-skills")
+                    git_clones.inspect_clone(root, "automatic-carnival")
             responses = [str(root), "", "main", "https://github.com/other/wrong.git"]
             with mock.patch.object(git_clones, "git", side_effect=responses):
                 with self.assertRaisesRegex(skills.SetupError, "does not match"):
-                    git_clones.inspect_clone(root, "my-skills")
+                    git_clones.inspect_clone(root, "automatic-carnival")
 
     def test_divergence_is_rejected_without_merge(self):
         with mock.patch.object(git_clones, "inspect_clone", return_value="before"), \
                 mock.patch.object(git_clones, "git", side_effect=["", "1 1"]) as git:
             with self.assertRaisesRegex(skills.SetupError, "divergent"):
-                git_clones.refresh_clones([{"repository": "my-skills"}], Path("repos"))
+                git_clones.refresh_clones([{"repository": "automatic-carnival"}], Path("repos"))
         self.assertFalse(any("merge" in call.args for call in git.call_args_list))
 
     def test_real_clean_fast_forward_with_local_remote(self):
@@ -579,7 +603,7 @@ class CloneRefreshTests(unittest.TestCase):
             root = Path(directory)
             remote = root / "remote.git"
             seed = root / "seed"
-            clone = root / "repos" / "my-skills"
+            clone = root / "repos" / "automatic-carnival"
             def run(*args):
                 subprocess.run(["git", "-c", f"core.hooksPath={root / 'no-hooks'}",
                                 "-c", "commit.gpgsign=false", *map(str, args)], check=True, capture_output=True)
@@ -598,7 +622,7 @@ class CloneRefreshTests(unittest.TestCase):
             run("-C", seed, "commit", "-am", "Second fixture")
             run("-C", seed, "push", "origin", "main")
             with mock.patch.object(git_clones, "inspect_clone", return_value=before):
-                self.assertTrue(git_clones.refresh_clones([{"repository": "my-skills"}], root / "repos"))
+                self.assertTrue(git_clones.refresh_clones([{"repository": "automatic-carnival"}], root / "repos"))
             self.assertEqual((clone / "sample").read_text(), "second")
 
 
