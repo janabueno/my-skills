@@ -6,9 +6,9 @@ clones unchanged. Edit the current checkout only when explicitly requested or
 permitted by repository rules. For `1ES.Platform.KustoMagic`, use the current
 checkout; create a branch or worktree only on explicit request.
 
-Before selecting, creating, or requesting access to a worktree, read the
-[worktree guide](instructions/git-worktrees.md) for reuse, path, and permission
-rules. Name branches `dev/janainag/<descriptive-name>` independently of short
+Before selecting, creating, or requesting access to a worktree, check the
+repository's worktree reuse, path, and permission rules. Name branches
+`user/janabueno/<descriptive-name>` independently of short
 directory slugs. Leave changes uncommitted unless explicitly asked to commit.
 
 ## Change policy
@@ -77,12 +77,10 @@ mean analyze and provide feedback, not edit, commit, or push.
 
 # GitHub command-line access
 
-Prefer `gh` through the maintained account-routing helper over GitHub MCP.
-Before GitHub operations, read the [usage guide](instructions/gh-account.md) for host,
-profile, and invocation rules. Resolve the guide from the maintained clone at
-`$HOME/repos/automatic-carnival` on either OS, not the installed `.copilot` link location.
-Verify the intended account and repository access before writes; ask if the
-mapping is unclear. Never switch global authentication or print/save credentials.
+Use `gh` directly with `janabueno` on `github.com`. Before writes, confirm
+the login with `gh api user --hostname github.com --jq .login` and check
+access to the intended repository. If the login is not `janabueno`, stop
+before writing. Do not change saved authentication or print/save credentials.
 
 # Credential-safe file storage
 

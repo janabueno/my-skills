@@ -21,7 +21,10 @@ if arguments[:3] == ["skill", "list", "--json"]:
     disabled_path = home / "disabled-skills.json"
     disabled = set(json.loads(disabled_path.read_text(encoding="utf-8"))) if disabled_path.exists() else set()
     for root, source in roots:
-        for directory in sorted(root.iterdir()):
+        if not root.is_dir():
+            continue
+        directories = [root] if (root / "SKILL.md").is_file() else sorted(root.iterdir())
+        for directory in directories:
             skill_file = directory / "SKILL.md"
             if not skill_file.is_file():
                 continue
@@ -49,6 +52,9 @@ elif arguments[:2] == ["skill", "add"]:
     settings_path.write_text(json.dumps(settings), encoding="utf-8")
 elif arguments[:2] == ["skill", "remove"]:
     directory = str(Path(arguments[2]).resolve())
+    if os.environ.get("FAKE_COPILOT_FAIL_REMOVE") == directory:
+        print("synthetic remove failure", file=sys.stderr)
+        raise SystemExit(7)
     settings["skillDirectories"] = [
         value for value in settings.get("skillDirectories", [])
         if str(Path(value).resolve()) != directory

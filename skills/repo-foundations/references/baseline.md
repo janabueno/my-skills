@@ -44,7 +44,7 @@ Useful guidance to suggest:
 - **Traceability, if adopted:** associate relevant work in the authoritative tracker, reusing a genuinely matching item. Verify native association when required; a description hyperlink alone may not establish it. Do not create work items or invent owners, scheduling, priority, or parent relationships merely to populate a template.
 - **Review and delivery boundaries:** keep PRs focused, distinguish reviewing another contributor's work from authorization to edit it, and do not expand a commit/push/publish request into unrelated cleanup.
 
-These are optional repository-adoption suggestions, not an instruction to weaken applicable personal or organization requirements. Do not copy personal branch names, account-routing helpers, local paths, or repository-specific tracker types into another repository's contributor contract. Document an adopted rule once and reference it from agent guidance rather than duplicating it in several instruction files.
+These are optional repository-adoption suggestions, not an instruction to weaken applicable personal or organization requirements. Do not copy personal branch names, local paths, or repository-specific tracker types into another repository's contributor contract. Document an adopted rule once and reference it from agent guidance rather than duplicating it in several instruction files.
 
 ## Repository Agent Instruction Model
 

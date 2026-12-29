@@ -3,7 +3,7 @@
   "collections": [
     {
       "id": "personal",
-      "repository": "automatic-carnival",
+      "repository": "my-skills",
       "path": "skills",
       "enabled": true,
       "re-enable-skills": []

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Register Git-backed Copilot skills with durable pre-change rollback state."""
+"""Link Git-backed personal Copilot skills with durable pre-change rollback state."""
 
 from __future__ import annotations
 
@@ -14,9 +14,9 @@ import tempfile
 from typing import Any
 
 
-COLLECTIONS = {
-    "personal": ("automatic-carnival", Path("skills")),
-}
+ROOT = Path(__file__).resolve().parents[1]
+PERSONAL_REPOSITORY = "my-skills"
+COLLECTIONS = {"personal": (PERSONAL_REPOSITORY, Path("skills"))}
 PERSONAL_SKILLS = {
     "eli5-first",
     "email-to-ado",
@@ -78,7 +78,7 @@ def create_directory_link(path: Path, target: Path, kind: str) -> None:
                 "powershell.exe",
                 "-NoProfile",
                 "-Command",
-                f"New-Item -ItemType Junction -Path '{escaped_path}' -Target '{escaped_target}' | Out-Null",
+                f"New-Item -ItemType Junction -Path '{escaped_path}' -Target '{escaped_target}' -ErrorAction Stop | Out-Null",
             ],
             text=True,
             capture_output=True,
@@ -86,7 +86,7 @@ def create_directory_link(path: Path, target: Path, kind: str) -> None:
         )
         if result.returncode:
             detail = (result.stderr or result.stdout).strip()
-            raise SetupError(f"Cannot restore legacy junction at {path}: {detail or 'unknown error'}")
+            raise SetupError(f"Cannot create junction at {path}: {detail or 'unknown error'}")
         return
     os.symlink(target, path, target_is_directory=True)
 
@@ -275,33 +275,23 @@ def preflight(args: argparse.Namespace) -> dict[str, Any]:
     copilot_home = canonical(Path(os.environ.get("COPILOT_HOME", Path.home() / ".copilot")))
     link = copilot_home / "skills"
     legacy_target = canonical(args.legacy_skills_target) if args.legacy_skills_target else None
-    legacy = inspect_legacy_link(link, legacy_target)
-    skills = list_skills()
-    if legacy:
-        target = Path(legacy["target"])
-        for skill in skills:
-            skill_path = canonical(Path(skill["path"]))
-            if is_within(skill_path, target):
-                continue
-            if skill["name"] in all_names and skill_path != all_names[skill["name"]]:
-                raise SetupError(
-                    f"Skill name collision for {skill['name']!r} at {skill_path}; "
-                    "resolve it before changing the global skill source."
-                )
-    else:
-        for skill in skills:
-            skill_path = canonical(Path(skill["path"]))
-            if skill["name"] in all_names and skill_path != all_names[skill["name"]]:
-                raise SetupError(
-                    f"Skill name collision for {skill['name']!r} at {skill_path}; "
-                    "resolve it before changing the global skill source."
-                )
-
+    personal_root = Path(resolved["personal"]["directory"])
+    linked = (link.is_symlink() or is_junction(link)) and canonical(link) == personal_root
+    legacy = None if linked else inspect_legacy_link(link, legacy_target)
     existing = registered_directories(copilot_home)
-    desired = {
-        collection_id: Path(data["directory"])
-        for collection_id, data in resolved.items()
-    }
+    skills = list_skills()
+    for skill in skills:
+        skill_path = canonical(Path(skill["path"]))
+        if legacy and is_within(skill_path, Path(legacy["target"])):
+            continue
+        if skill["name"] in all_names and skill_path != all_names[skill["name"]]:
+            raise SetupError(
+                f"Skill name collision for {skill['name']!r} at {skill_path}; "
+                "resolve it before changing the global skill source."
+            )
+    for directory in sorted(existing - {personal_root}):
+        if not directory.is_dir():
+            print(f'Missing custom skill directory; remove it explicitly: copilot skill remove "{directory}"')
     requested_enabled = {}
     for name in resolved["personal"]["requested"]:
         requested_enabled[name] = next(
@@ -315,7 +305,9 @@ def preflight(args: argparse.Namespace) -> dict[str, Any]:
         "copilot_home": str(copilot_home),
         "legacy": legacy,
         "selected": resolved,
-        "desired": desired,
+        "link": link,
+        "target": personal_root,
+        "linked": linked,
         "registered": existing,
         "requested_enabled": requested_enabled,
     }
@@ -324,8 +316,10 @@ def preflight(args: argparse.Namespace) -> dict[str, Any]:
 def print_plan(plan: dict[str, Any]) -> None:
     console("\nSkills", color="36")
     print(f"Manifest: {plan['manifest']}")
-    for collection_id, directory in plan["desired"].items():
-        print(f"Register collection {collection_id}: {directory}")
+    action = "Keep" if plan["linked"] else "Create"
+    print(f"{action} personal skills link: {plan['link']} -> {plan['target']}")
+    if plan["target"] in plan["registered"]:
+        print(f"Replace duplicate custom registration: {plan['target']}")
     if plan["legacy"]:
         print(
             "Detach Copilot skills link "
@@ -363,12 +357,24 @@ def set_enabled(name: str, enabled: bool) -> None:
 def rollback_state(state: dict[str, Any]) -> None:
     home = canonical(Path(state.get("copilot_home") or state.get("copilotHome")))
     current = registered_directories(home)
+    if installed := state.get("installed_target"):
+        link = home / "skills"
+        if os.path.lexists(link):
+            if (link.is_symlink() or is_junction(link)) and canonical(link) == Path(installed):
+                remove_directory_link(link)
+            elif not (
+                state.get("legacy") and (link.is_symlink() or is_junction(link))
+                and canonical(link) == Path(state["legacy"]["target"])
+            ):
+                raise SetupError(f"Previously managed skills link was changed locally: {link}")
     for directory in state.get("added_directories", []):
         path = canonical(Path(directory))
         if path not in current:
             continue
         invoke_copilot(["skill", "remove", str(path)])
     restore_link(state.get("legacy"))
+    if (removed := state.get("removed_registration")) and Path(removed) not in current:
+        invoke_copilot(["skill", "add", removed])
     for name, enabled in state.get("previous_enablement", {}).items():
         if enabled is None:
             continue
@@ -387,39 +393,34 @@ def apply(plan: dict[str, Any]) -> None:
             "A previous setup did not finish cleanly. Run --rollback before retrying --apply. "
             f"Recovery metadata: {state_path}"
         )
-    newly_registered = [
-        str(directory)
-        for directory in plan["desired"].values()
-        if canonical(directory) not in plan["registered"]
-    ]
-    state = {
+    target = plan["target"]
+    state = prior_state if prior_state and prior_state.get("status") == "applied" else {
         "schema_version": 1,
-        "status": "applying",
         "copilot_home": str(home),
-        "legacy": plan["legacy"],
-        "added_directories": newly_registered,
-        "previous_enablement": plan["requested_enabled"],
+        "legacy": None,
+        "previous_enablement": {},
     }
-    if prior_state and prior_state.get("status") == "applied":
-        # Preserve the original cutover recovery point on an idempotent rerun.
-        state = prior_state
-        state["added_directories"] = sorted(
-            set(state.get("added_directories", [])) | set(newly_registered)
-        )
-        for name, enabled in plan["requested_enabled"].items():
-            state.setdefault("previous_enablement", {}).setdefault(name, enabled)
+    if state.get("installed_target") and Path(state["installed_target"]) != target:
+        raise SetupError("The managed skills link changed sources. Run --rollback before moving the clone.")
+    for name, enabled in plan["requested_enabled"].items():
+        state.setdefault("previous_enablement", {}).setdefault(name, enabled)
+    if not plan["linked"]:
+        state["installed_target"] = str(target)
         if state.get("legacy") is None:
             state["legacy"] = plan["legacy"]
+    if target in plan["registered"] and str(target) not in state.get("added_directories", []):
+        state["removed_registration"] = str(target)
     state["status"] = "applying"
     write_json_atomic(state_path, state)
     try:
         if plan["legacy"]:
             remove_directory_link(Path(plan["legacy"]["path"]))
             print(f"Detached legacy Copilot skills link; source content remains at {plan['legacy']['target']}.")
-        for collection_id, directory in plan["desired"].items():
-            if canonical(directory) not in plan["registered"]:
-                invoke_copilot(["skill", "add", str(directory)])
-                print(f"Registered {collection_id} skills from {directory}.")
+        if not plan["linked"]:
+            plan["link"].parent.mkdir(parents=True, exist_ok=True)
+            create_directory_link(plan["link"], target, "junction" if os.name == "nt" else "symlink")
+        if target in plan["registered"]:
+            invoke_copilot(["skill", "remove", str(target)])
         for name, previous in plan["requested_enabled"].items():
             if previous is not True:
                 set_enabled(name, True)
@@ -447,6 +448,11 @@ def apply(plan: dict[str, Any]) -> None:
 
 
 def verify(plan: dict[str, Any]) -> None:
+    link, target = plan["link"], plan["target"]
+    if not (link.is_symlink() or is_junction(link)) or canonical(link) != target:
+        raise SetupError(f"Expected personal skills link: {link} -> {target}")
+    if target in registered_directories(Path(plan["copilot_home"])):
+        raise SetupError(f"Duplicate custom skill registration remains: {target}")
     skills = list_skills()
     expected: dict[str, Path] = {}
     for data in plan["selected"].values():
@@ -479,14 +485,15 @@ def verify(plan: dict[str, Any]) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Register selected Git-backed Copilot skill collections."
+        description="Link the selected Git-backed personal Copilot skill collection."
     )
     parser.add_argument("--manifest", type=Path,
                         default=Path(__file__).resolve().parents[1] / "config" / "skills.shared.json")
-    parser.add_argument("--repos-root", type=Path, default=Path.home() / "repos")
+    parser.add_argument("--repos-root", type=Path, default=ROOT.parent)
     parser.add_argument("--legacy-skills-target", type=Path)
     action = parser.add_mutually_exclusive_group()
     action.add_argument("--apply", action="store_true", help="Apply changes; otherwise only preview.")
+    action.add_argument("--verify", action="store_true", help="Verify the personal link and CLI discovery.")
     action.add_argument("--rollback", action="store_true", help="Undo the last successful setup.")
     args = parser.parse_args(argv)
     try:
@@ -496,19 +503,26 @@ def main(argv: list[str] | None = None) -> int:
             if not state_path.is_file():
                 raise SetupError(f"No recovery state exists at {state_path}")
             state = read_json(state_path)
+            if state.get("status") in {"rolled_back", "rolled_back_after_failure"}:
+                console("\nSkills setup was already rolled back.", color="32")
+                return 0
             rollback_state(state)
             state["status"] = "rolled_back"
             write_json_atomic(state_path, state)
             console(f"\nRollback complete. Recovery metadata retained at {state_path}", color="32")
             return 0
         plan = preflight(args)
-        print_plan(plan)
-        if args.apply:
+        if args.verify:
+            verify(plan)
+            console("\nPersonal skills link and CLI discovery verified.", color="32")
+        elif args.apply:
+            print_plan(plan)
             apply(plan)
         else:
+            print_plan(plan)
             console("\nDefault is preview only; pass --apply (-Apply in PowerShell) to make these changes.", color="33")
         return 0
-    except SetupError as error:
+    except (SetupError, OSError, ValueError) as error:
         console(f"\nERROR: {error}", color="31", file=sys.stderr)
         return 1
 
