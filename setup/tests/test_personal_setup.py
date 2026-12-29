@@ -70,7 +70,7 @@ class PersonalSetupTests(unittest.TestCase):
         self.temporary = tempfile.TemporaryDirectory(prefix="personal setup ")
         self.base = Path(self.temporary.name).resolve()
         self.repos = self.base / "repos"
-        self.root = self.repos / "automatic-carnival"
+        self.root = self.repos / "my-skills"
         self.home = self.base / "copilot home"
         self.home.mkdir()
         (self.root / "config").mkdir(parents=True)
@@ -132,7 +132,9 @@ class PersonalSetupTests(unittest.TestCase):
         legacy.mkdir()
         setup.create_link(self.home / "instructions", legacy)
         setup.apply(self.root, self.args, self.shared, [])
-        self.started[3].assert_called_once_with(self.args, self.root, "apply")
+        self.assertEqual(self.started[3].call_args_list, [
+            mock.call(self.args, self.root, "apply"), mock.call(self.args, self.root, "verify"),
+        ])
         self.assertTrue(setup.same_file(self.home / "instructions", self.root / "instructions"))
         self.assertTrue(legacy.exists())
         self.assertFalse((self.base / ".claude").exists())
@@ -394,6 +396,30 @@ class PersonalSetupTests(unittest.TestCase):
         self.assertIn("--restarted", restart.call_args.args[0])
         apply.assert_not_called()
 
+    def test_dirty_clone_explains_no_changes_and_suggests_local_skills_install(self):
+        for windows, flag, command in (
+            (True, ["--skills-only"], r"setup\configure-copilot-skills.ps1 -Apply"),
+            (False, ["--skills-only"], "sh setup/configure-copilot-skills.sh --apply"),
+            (True, [], None),
+        ):
+            with self.subTest(windows=windows, flags=flag), \
+                    mock.patch.object(setup, "WINDOWS", windows), \
+                    mock.patch.object(setup, "refresh_clones", side_effect=git_clones.DirtyCloneError(
+                        f"Uncommitted changes in {self.root}"
+                    )), mock.patch.object(setup, "apply") as apply, \
+                    mock.patch("sys.stderr", new_callable=io.StringIO) as error:
+                self.assertEqual(setup.main(["--apply", *flag]), 1)
+                apply.assert_not_called()
+                self.started[3].assert_not_called()
+                message = error.getvalue()
+                self.assertIn(str(self.root), message)
+                self.assertIn("before updating Git or changing Copilot settings", message)
+                self.assertIn("git status", message)
+                if command:
+                    self.assertIn(command, message)
+                else:
+                    self.assertNotIn("configure-copilot-skills", message)
+
     def test_windows_skill_bridge_uses_apply_not_wrapper_alias(self):
         with mock.patch.object(setup, "WINDOWS", True), \
                 mock.patch.object(setup, "command", return_value="") as command:
@@ -483,28 +509,14 @@ class PersonalSetupTests(unittest.TestCase):
         self.assertIn("personal remains registered", output.getvalue())
         self.assertEqual((self.home / "settings.json").read_bytes(), original)
 
-    def test_duplicate_selected_skill_is_not_verified(self):
-        inventory = self.inventory()
-        inventory.append({**inventory[0], "path": str(self.base / "other source")})
-        with mock.patch.object(skills, "list_skills", return_value=inventory):
-            with self.assertRaisesRegex(skills.SetupError, "uniquely"):
-                setup.verify_skill_sources(skills.load_manifest(self.root / "config" / "skills.shared.json"), self.repos)
-
-    def test_skill_verification_requires_only_requested_enablement(self):
-        selected = [
-            entry for entry in skills.load_manifest(self.root / "config" / "skills.shared.json")
-            if entry["id"] == "personal"
-        ]
-        personal = selected[0]
-        inventory = self.inventory()
-        skill = inventory[0]
-        skill["enabled"] = False
-        with mock.patch.object(skills, "list_skills", return_value=inventory):
-            personal["re-enable-skills"] = []
-            setup.verify_skill_sources(selected, self.repos)
-            personal["re-enable-skills"] = [skill["name"]]
-            with self.assertRaisesRegex(skills.SetupError, "requested enablement"):
-                setup.verify_skill_sources(selected, self.repos)
+    def test_skills_only_verification_uses_shared_verifier_without_refreshing(self):
+        with mock.patch.object(setup, "report_sources"), mock.patch.object(setup, "refresh_clones") as refresh:
+            self.assertEqual(setup.main(["--skills-only", "--verify"]), 0)
+        refresh.assert_not_called()
+        args, root, action = self.started[3].call_args.args
+        self.assertEqual(args.repos_root, self.root.parent)
+        self.assertEqual(root, self.root)
+        self.assertEqual(action, "verify")
 
 class ConsoleOutputTests(unittest.TestCase):
     def test_color_is_only_used_for_supported_interactive_output(self):
@@ -562,49 +574,51 @@ class CloneRefreshTests(unittest.TestCase):
             root = Path(directory)
             (root / ".git").mkdir()
             for origin in (
-                "https://github.com/janabueno/automatic-carnival.git",
-                "git@github.com:janabueno/automatic-carnival.git",
+                "https://github.com/janabueno/my-skills.git",
+                "git@github.com:janabueno/my-skills.git",
             ):
                 with self.subTest(origin=origin):
                     responses = [str(root), "", "main", origin, "commit"]
                     with mock.patch.object(git_clones, "git", side_effect=responses):
                         self.assertEqual(
-                            git_clones.inspect_clone(root, "automatic-carnival"),
+                            git_clones.inspect_clone(root, "my-skills"),
                             "commit",
                         )
 
             responses = [
                 str(root), "", "main",
-                "https://github.com/someone-else/automatic-carnival.git",
+                "https://github.com/someone-else/my-skills.git",
             ]
             with mock.patch.object(git_clones, "git", side_effect=responses):
                 with self.assertRaisesRegex(git_clones.SetupError, "Unexpected personal repository identity"):
-                    git_clones.inspect_clone(root, "automatic-carnival")
+                    git_clones.inspect_clone(root, "my-skills")
 
     def test_dirty_worktree_and_unexpected_origins_are_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             with self.assertRaisesRegex(skills.SetupError, "primary clone"):
-                git_clones.inspect_clone(root, "automatic-carnival")
+                git_clones.inspect_clone(root, "my-skills")
             (root / ".git").mkdir()
             responses = [str(root), " M changed"]
             with mock.patch.object(git_clones, "git", side_effect=responses):
-                with self.assertRaisesRegex(skills.SetupError, "dirty"):
-                    git_clones.inspect_clone(root, "automatic-carnival")
+                with self.assertRaisesRegex(git_clones.DirtyCloneError, "Uncommitted changes"):
+                    git_clones.inspect_clone(root, "my-skills")
             responses = [str(root), "", "feature"]
             with mock.patch.object(git_clones, "git", side_effect=responses):
                 with self.assertRaisesRegex(skills.SetupError, "unexpected branch"):
-                    git_clones.inspect_clone(root, "automatic-carnival")
-            responses = [str(root), "", "main", "https://github.com/other/wrong.git"]
-            with mock.patch.object(git_clones, "git", side_effect=responses):
-                with self.assertRaisesRegex(skills.SetupError, "does not match"):
-                    git_clones.inspect_clone(root, "automatic-carnival")
+                    git_clones.inspect_clone(root, "my-skills")
+            for origin in ("https://github.com/other/wrong.git", "git@git.example.org:janabueno/my-skills.git"):
+                with self.subTest(origin=origin):
+                    responses = [str(root), "", "main", origin]
+                    with mock.patch.object(git_clones, "git", side_effect=responses):
+                        with self.assertRaisesRegex(skills.SetupError, "does not match"):
+                            git_clones.inspect_clone(root, "my-skills")
 
     def test_divergence_is_rejected_without_merge(self):
         with mock.patch.object(git_clones, "inspect_clone", return_value="before"), \
                 mock.patch.object(git_clones, "git", side_effect=["", "1 1"]) as git:
             with self.assertRaisesRegex(skills.SetupError, "divergent"):
-                git_clones.refresh_clones([{"repository": "automatic-carnival"}], Path("repos"))
+                git_clones.refresh_clones([{"repository": "my-skills"}], Path("repos"))
         self.assertFalse(any("merge" in call.args for call in git.call_args_list))
 
     def test_real_clean_fast_forward_with_local_remote(self):
@@ -612,7 +626,7 @@ class CloneRefreshTests(unittest.TestCase):
             root = Path(directory)
             remote = root / "remote.git"
             seed = root / "seed"
-            clone = root / "repos" / "automatic-carnival"
+            clone = root / "repos" / "my-skills"
             def run(*args):
                 subprocess.run(["git", "-c", f"core.hooksPath={root / 'no-hooks'}",
                                 "-c", "commit.gpgsign=false", *map(str, args)], check=True, capture_output=True)
@@ -631,7 +645,7 @@ class CloneRefreshTests(unittest.TestCase):
             run("-C", seed, "commit", "-am", "Second fixture")
             run("-C", seed, "push", "origin", "main")
             with mock.patch.object(git_clones, "inspect_clone", return_value=before):
-                self.assertTrue(git_clones.refresh_clones([{"repository": "automatic-carnival"}], root / "repos"))
+                self.assertTrue(git_clones.refresh_clones([{"repository": "my-skills"}], root / "repos"))
             self.assertEqual((clone / "sample").read_text(), "second")
 
 

@@ -5,7 +5,11 @@ import re
 import subprocess
 from urllib.parse import urlsplit
 
-from configure_copilot_skills import SetupError, console
+from configure_copilot_skills import PERSONAL_REPOSITORY, SetupError, console
+
+
+class DirtyCloneError(SetupError):
+    """A clone has local changes that prevent automatic updates."""
 
 
 def git(root, *arguments):
@@ -24,7 +28,7 @@ def inspect_clone(root, repository):
     if Path(git(root, "rev-parse", "--show-toplevel")).resolve() != root:
         raise SetupError(f"Selected path is not a repository root: {root}")
     if git(root, "status", "--porcelain"):
-        raise SetupError(f"Refusing to update a dirty clone: {root}")
+        raise DirtyCloneError(f"Uncommitted changes in {root}")
     if git(root, "symbolic-ref", "--short", "HEAD") != "main":
         raise SetupError(f"Refusing to switch or update an unexpected branch: {root}. Expected main.")
     origin = git(root, "remote", "get-url", "origin")
@@ -38,9 +42,9 @@ def inspect_clone(root, repository):
         if not match:
             raise SetupError(f"Expected a GitHub HTTPS or SSH origin: {root}")
         host, path = match.groups()
-    if host not in {"github.com", "msft.ghe.com"} or path.rstrip("/").rsplit("/", 1)[-1].removesuffix(".git").casefold() != repository.casefold():
+    if host != "github.com" or path.rstrip("/").rsplit("/", 1)[-1].removesuffix(".git").casefold() != repository.casefold():
         raise SetupError(f"Origin does not match the selected repository: {root}")
-    if repository == "automatic-carnival" and path.strip("/").removesuffix(".git") != "janabueno/automatic-carnival":
+    if repository == PERSONAL_REPOSITORY and path.strip("/").removesuffix(".git").casefold() != f"janabueno/{PERSONAL_REPOSITORY}":
         raise SetupError(f"Unexpected personal repository identity: {root}")
     return git(root, "rev-parse", "HEAD")
 
@@ -58,4 +62,4 @@ def refresh_clones(entries, repos_root):
         git(root, "merge", "--ff-only", "FETCH_HEAD")
         after[repository] = git(root, "rev-parse", "HEAD")
         console(f"Clone {repository}: {after[repository]}", color="32")
-    return before.get("automatic-carnival") != after.get("automatic-carnival")
+    return before.get(PERSONAL_REPOSITORY) != after.get(PERSONAL_REPOSITORY)

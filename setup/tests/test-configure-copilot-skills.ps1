@@ -56,7 +56,7 @@ $repoRoot = Join-Path $testRoot 'repo roots with spaces'
 $copilotHome = Join-Path $testRoot 'copilot home'
 $legacyRoot = Join-Path $testRoot 'OneDrive skills'
 $manifestPath = Join-Path $testRoot 'skills.shared.json'
-$personalRoot = Join-Path $repoRoot 'automatic-carnival\skills'
+$personalRoot = Join-Path $repoRoot 'my-skills\skills'
 $setupPath = Join-Path $PSScriptRoot '..\configure-copilot-skills.ps1'
 $fakeCopilot = Join-Path $PSScriptRoot 'fake_copilot.py'
 $originalCopilotHome = $env:COPILOT_HOME
@@ -96,7 +96,7 @@ python "$fakeCopilot" %*
         collections = @(
             [ordered]@{
                 id = 'personal'
-                repository = 'automatic-carnival'
+                repository = 'my-skills'
                 path = 'skills'
                 enabled = $true
                 're-enable-skills' = @('human-facing-document-reviewer', 'repository-document-reviewer')
@@ -131,24 +131,26 @@ python "$fakeCopilot" %*
     if (($applyOutput -join "`n") -match 'pass (?:--apply|-Apply)') {
         throw 'Apply incorrectly showed the preview reminder.'
     }
-    if (Test-Path -LiteralPath $linkPath) {
-        throw 'Apply did not detach the legacy link.'
+    $installed = Get-Item -LiteralPath $linkPath -Force
+    if ($installed.LinkType -ne 'Junction' -or @($installed.Target)[0] -ine $personalRoot) {
+        throw 'Apply did not install a personal skills junction to the Git collection.'
     }
     if (-not (Test-Path -LiteralPath (Join-Path $legacyRoot 'connect-goals-review\SKILL.md') -PathType Leaf)) {
         throw 'Apply changed the legacy target content.'
     }
     $settingsAfterApply = Read-Settings -CopilotHome $copilotHome
-    $registered = @($settingsAfterApply['skillDirectories'])
-    if ($registered.Count -ne 1 -or [System.IO.Path]::GetFullPath($registered[0]) -ine [System.IO.Path]::GetFullPath($personalRoot)) {
-        throw "Apply registered unexpected directories: $($registered -join '|')"
+    if ($settingsAfterApply.ContainsKey('skillDirectories')) {
+        throw 'Apply created a custom registration despite installing the personal link.'
     }
+    & $setupPath -ManifestPath $manifestPath -ReposRoot $repoRoot -Verify | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'Verification did not accept the installed link.' }
     if ((Read-Disabled -CopilotHome $copilotHome).Count -ne 0) {
         throw 'Apply did not enable the requested personal skills.'
     }
 
     $unrelated = Join-Path $testRoot 'unrelated skills'
     New-SkillFixture -Root $unrelated -Names @('unrelated-skill')
-    $settingsAfterApply['skillDirectories'] = @($settingsAfterApply['skillDirectories']) + @($unrelated)
+    $settingsAfterApply['skillDirectories'] = @($personalRoot, $unrelated)
     [System.IO.File]::WriteAllText(
         (Join-Path $copilotHome 'settings.json'),
         ($settingsAfterApply | ConvertTo-Json -Depth 8),
@@ -157,8 +159,8 @@ python "$fakeCopilot" %*
 
     & $setupPath -ManifestPath $manifestPath -ReposRoot $repoRoot -LegacySkillsTarget $legacyRoot -Apply | Out-Null
     $settingsAfterRerun = Read-Settings -CopilotHome $copilotHome
-    if (@($settingsAfterRerun['skillDirectories'] | Where-Object { $_ -ieq $personalRoot }).Count -ne 1) {
-        throw 'Rerun duplicated the personal skill directory.'
+    if (@($settingsAfterRerun['skillDirectories'] | Where-Object { $_ -ieq $personalRoot }).Count -ne 0) {
+        throw 'Rerun left a duplicate custom registration.'
     }
 
     & $setupPath -ManifestPath $manifestPath -ReposRoot $repoRoot -LegacySkillsTarget $legacyRoot -Rollback | Out-Null
@@ -170,8 +172,8 @@ python "$fakeCopilot" %*
         throw "Rollback restored the wrong legacy link type: $restoredType (expected $legacyLinkType)"
     }
     $remaining = @((Read-Settings -CopilotHome $copilotHome)['skillDirectories'])
-    if ($remaining.Count -ne 1 -or [System.IO.Path]::GetFullPath($remaining[0]) -ine [System.IO.Path]::GetFullPath($unrelated)) {
-        throw "Rollback removed unrelated registrations or left managed ones: $($remaining -join '|')"
+    if ($remaining.Count -ne 2 -or $remaining -inotcontains $unrelated -or $remaining -inotcontains $personalRoot) {
+        throw "Rollback did not preserve the preexisting registrations: $($remaining -join '|')"
     }
     $disabledAfterRollback = (Read-Disabled -CopilotHome $copilotHome | Sort-Object) -join '|'
     if ($disabledAfterRollback -ne 'human-facing-document-reviewer|repository-document-reviewer') {

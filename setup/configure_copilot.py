@@ -24,7 +24,7 @@ import subprocess
 import uuid
 
 import configure_copilot_skills as skills
-from git_clones import git, refresh_clones
+from git_clones import DirtyCloneError, git, refresh_clones
 from portable_config import check_portable, check_text, merge_settings, plugin_manifest, portable_settings
 
 
@@ -355,8 +355,7 @@ def verify(root, args, shared, plugins):
     for entry in plugins:
         if inventory.get(entry["source"]) is not entry["enabled"]:
             raise skills.SetupError(f"Plugin selection is not installed: {entry['source']}")
-    selected = skills.load_manifest(root / "config" / "skills.shared.json")
-    verify_skill_sources(selected, args.repos_root)
+    skill_command(args, root, "verify")
     if not same_file(home / "hooks", home / "personal-hooks"):
         raise skills.SetupError("Generated local hook directory is not installed.")
     if args.knowledge_root and args.knowledge_root.is_dir():
@@ -369,17 +368,6 @@ def verify(root, args, shared, plugins):
     skills.console("\nVerification passed.", color="32")
     print("Managed files, settings, plugin selection, and skill sources verified.")
     print("Not checked: Git trust and live tool authentication.")
-
-
-def verify_skill_sources(selected, repos_root):
-    found = skills.list_skills()
-    for entry in selected:
-        directory = repos_root / entry["repository"] / skills.COLLECTIONS[entry["id"]][1]
-        for name, path in skills.skill_names(directory).items():
-            matches = [item for item in found if item["name"] == name]
-            if len(matches) != 1 or Path(matches[0]["path"]).resolve() != path or \
-                    name in entry["re-enable-skills"] and not matches[0]["enabled"]:
-                raise skills.SetupError(f"Selected skill is not uniquely available at its source or requested enablement is missing: {name}")
 
 
 def rollback(home):
@@ -435,7 +423,7 @@ def rollback(home):
     state["status"] = "rolled_back"
     save(state)
     skills.console("\nBootstrap files and managed settings rolled back.", color="32")
-    print("Use --skills-only --rollback for skill registration. Git and plugin installations were not rolled back.")
+    print("Use --skills-only --rollback for the personal skills link. Git and plugin installations were not rolled back.")
 
 
 def restore_value(container, name, entry):
@@ -497,7 +485,7 @@ def apply(root, args, shared, plugins):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--repos-root", type=Path, default=Path.home() / "repos")
+    parser.add_argument("--repos-root", type=Path, default=ROOT.parent)
     parser.add_argument("--knowledge-root", type=Path)
     parser.add_argument("--skills-only", action="store_true")
     actions = parser.add_mutually_exclusive_group()
@@ -525,10 +513,25 @@ def main(argv=None):
                 path = home_path() / name
                 if path.exists() and skills.read_json(path)["status"] in bad_statuses:
                     raise skills.SetupError(f"Unfinished recovery record: {path}. Roll back before updating or applying.")
-            if ROOT != (args.repos_root / "automatic-carnival").resolve():
+            if ROOT != (args.repos_root / skills.PERSONAL_REPOSITORY).resolve():
                 raise skills.SetupError("Apply must run from the selected stable personal clone, not a task worktree.")
             skills.console("\nUpdating selected repositories", color="36")
-            if refresh_clones(entries, args.repos_root):
+            try:
+                refreshed = refresh_clones(entries, args.repos_root)
+            except DirtyCloneError as error:
+                detail = (
+                    f"{error}. Apply stopped before updating Git or changing Copilot settings. "
+                    "Apply normally updates the clone and requires a clean working tree. "
+                    "Run git status to see what's uncommitted. Retry from a clean checkout."
+                )
+                if args.skills_only:
+                    local_apply = (
+                        r"powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\setup\configure-copilot-skills.ps1 -Apply"
+                        if WINDOWS else "sh setup/configure-copilot-skills.sh --apply"
+                    )
+                    detail += f"\n\nTo install only the skills from the current files without updating Git, run from the repo root:\n  {local_apply}"
+                raise skills.SetupError(detail) from error
+            if refreshed:
                 if args.restarted:
                     raise skills.SetupError("Personal clone changed again during restart; rerun setup.")
                 arguments = list(sys.argv[1:] if argv is None else argv)
@@ -536,11 +539,7 @@ def main(argv=None):
         shared, plugins = (None, None) if args.skills_only else load_configuration(ROOT)
         report_sources(entries, args.repos_root, plugins)
         if args.skills_only:
-            if args.verify:
-                verify_skill_sources(entries, args.repos_root)
-                skills.console("\nSelected skill sources and personal enablement verified.", color="32")
-            else:
-                skill_command(args, ROOT, "apply" if args.apply else None)
+            skill_command(args, ROOT, "verify" if args.verify else "apply" if args.apply else None)
         elif args.verify:
             verify(ROOT, args, shared, plugins)
         elif args.apply:

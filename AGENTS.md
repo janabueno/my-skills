@@ -4,7 +4,7 @@ Read [README.md](README.md) for the catalog and authoritative destinations.
 
 - Maintain personal workflows in `skills/` and manual opt-in workflows in
   `skills-opt-in/`. Keep supporting resources with their owning skill.
-- `setup/` contains the native Copilot CLI registration helpers and their
+- `setup/` contains the personal Copilot setup helpers and their
   focused tests. Follow `README.md` for the portable manifest and explicit
   preview/apply/rollback boundary.
 - `archive/` contains historical originals, not instructions for this

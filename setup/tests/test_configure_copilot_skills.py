@@ -33,7 +33,8 @@ SPEC.loader.exec_module(HELPER)
 
 class CopilotRecoveryTests(unittest.TestCase):
     def test_apply_hint_is_only_shown_in_preview(self):
-        plan = {"manifest": "synthetic manifest", "desired": {}, "legacy": None, "requested_enabled": {}}
+        plan = {"manifest": "synthetic manifest", "link": "link", "target": "target", "linked": False,
+                "registered": set(), "legacy": None, "requested_enabled": {}}
         for arguments in ([], ["--apply"]):
             with self.subTest(arguments=arguments):
                 output = io.StringIO()
@@ -77,7 +78,9 @@ class CopilotRecoveryTests(unittest.TestCase):
             })
             plan = {
                 "copilot_home": str(home),
-                "desired": {"additional": new},
+                "link": home / "skills",
+                "target": new,
+                "linked": False,
                 "registered": {old},
                 "legacy": None,
                 "requested_enabled": {},
@@ -85,25 +88,25 @@ class CopilotRecoveryTests(unittest.TestCase):
 
             saved_states = []
 
-            def interrupt_registration(arguments):
+            def interrupt_link(*arguments):
                 saved_states.append(HELPER.read_json(state_path))
                 raise KeyboardInterrupt
 
-            with mock.patch.object(HELPER, "invoke_copilot", side_effect=interrupt_registration) as invoke:
+            with mock.patch.object(HELPER, "create_directory_link", side_effect=interrupt_link):
                 with self.assertRaises(KeyboardInterrupt):
                     HELPER.apply(plan)
-            invoke.assert_called_once_with(["skill", "add", str(new)])
             state = saved_states[0]
             self.assertEqual(state["status"], "applying")
-            self.assertEqual(set(state["added_directories"]), {str(old), str(new)})
+            self.assertEqual(state["added_directories"], [str(old)])
+            self.assertEqual(state["installed_target"], str(new))
             self.assertEqual(state["previous_enablement"], {"existing-skill": False})
 
-            with mock.patch.object(HELPER, "registered_directories", return_value={old, new}), \
+            with mock.patch.object(HELPER, "registered_directories", return_value={old}), \
                     mock.patch.object(HELPER, "invoke_copilot") as invoke:
                 HELPER.rollback_state(HELPER.read_json(state_path))
             invoke.assert_has_calls([
                 mock.call(["skill", "remove", str(path)])
-                for path in sorted([old, new], key=str)
+                for path in [old]
             ])
             self.assertIn(mock.call(["skill", "disable", "existing-skill"]), invoke.call_args_list)
 
@@ -152,14 +155,14 @@ class CopilotSkillSetupTests(unittest.TestCase):
             (self.bin / "copilot").symlink_to(FAKE_COPILOT)
         self.manifest = self.root / "skills.shared.json"
         self.legacy = self.root / "onedrive skills"
-        self.personal_root = self.repos / "automatic-carnival" / "skills"
+        self.personal_root = self.repos / "my-skills" / "skills"
         self._create_skills(self.personal_root, PERSONAL)
         self._create_skills(self.legacy, PERSONAL + [
             "connect-goals-review",
             "repo-foundations",
         ])
         self.home.mkdir()
-        (self.home / "skills").symlink_to(self.legacy, target_is_directory=True)
+        HELPER.create_directory_link(self.home / "skills", self.legacy, "junction" if os.name == "nt" else "symlink")
         self._write_manifest()
         self.env = os.environ.copy()
         self.env["COPILOT_HOME"] = str(self.home)
@@ -181,7 +184,7 @@ class CopilotSkillSetupTests(unittest.TestCase):
         document = {
             "schema_version": 1,
             "collections": [
-                {"id": "personal", "repository": "automatic-carnival", "path": "skills",
+                {"id": "personal", "repository": "my-skills", "path": "skills",
                  "enabled": True,
                  "re-enable-skills": ["human-facing-document-reviewer", "repository-document-reviewer"]},
             ],
@@ -199,10 +202,12 @@ class CopilotSkillSetupTests(unittest.TestCase):
                     mapped.append("-Apply")
                 elif argument == "--rollback":
                     mapped.append("-Rollback")
+                elif argument == "--verify":
+                    mapped.append("-Verify")
                 else:
                     mapped.append(argument)
             command = [
-                "powershell",
+                "powershell.exe", "-ExecutionPolicy", "Bypass",
                 "-NoProfile",
                 "-File",
                 str(POWERSHELL_SCRIPT),
@@ -242,21 +247,23 @@ class CopilotSkillSetupTests(unittest.TestCase):
         result = self._run()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("Default is preview only", result.stdout)
-        self.assertTrue((self.home / "skills").is_symlink())
+        self.assertEqual((self.home / "skills").resolve(), self.legacy.resolve())
         self.assertEqual(self._settings(), {})
         self.assertFalse((self.home / "skills-setup-state.json").exists())
 
-    def test_apply_detaches_legacy_and_registers_only_personal_skills(self):
+    def test_apply_replaces_legacy_link_and_exposes_only_personal_skills(self):
         (self.home / "disabled-skills.json").write_text(
             json.dumps(["human-facing-document-reviewer", "repository-document-reviewer"]),
             encoding="utf-8",
         )
         result = self._run("--apply")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertFalse((self.home / "skills").exists())
+        self.assertEqual((self.home / "skills").resolve(), self.personal_root.resolve())
         self.assertTrue((self.legacy / "connect-goals-review" / "SKILL.md").exists())
         settings = self._settings()
-        self.assertEqual(settings["skillDirectories"], [str(self.personal_root.resolve())])
+        self.assertEqual(settings, {})
+        verified = self._run("--verify")
+        self.assertEqual(verified.returncode, 0, verified.stdout + verified.stderr)
         listing = subprocess.run(
             ["copilot", "skill", "list", "--json"],
             env=self.env, text=True, capture_output=True, check=True,
@@ -276,7 +283,7 @@ class CopilotSkillSetupTests(unittest.TestCase):
         result = self._run("--apply")
 
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(self._settings()["skillDirectories"], [str(self.personal_root.resolve())])
+        self.assertEqual(self._settings(), {})
         self.assertEqual(HELPER.read_json(disabled_path), disabled)
 
     def test_apply_is_idempotent_and_rollback_restores_only_owned_changes(self):
@@ -296,12 +303,12 @@ class CopilotSkillSetupTests(unittest.TestCase):
         second = self._run("--apply")
         self.assertEqual(second.returncode, 0, second.stderr)
         state = json.loads(state_path.read_text(encoding="utf-8"))
-        self.assertEqual(state["added_directories"], original_recovery["added_directories"])
-        self.assertEqual(len(self._settings()["skillDirectories"]), 2)
+        self.assertEqual(state, original_recovery)
+        self.assertEqual(len(self._settings()["skillDirectories"]), 1)
 
         rollback = subprocess.run(
             [
-                "powershell",
+                "powershell.exe", "-ExecutionPolicy", "Bypass",
                 "-NoProfile",
                 "-File",
                 str(POWERSHELL_SCRIPT),
@@ -326,7 +333,7 @@ class CopilotSkillSetupTests(unittest.TestCase):
             cwd=self.root, env=self.env, text=True, capture_output=True,
         )
         self.assertEqual(rollback.returncode, 0, rollback.stderr)
-        self.assertTrue((self.home / "skills").is_symlink())
+        self.assertEqual((self.home / "skills").resolve(), self.legacy.resolve())
         registered = {Path(value).resolve() for value in self._settings()["skillDirectories"]}
         self.assertEqual(registered, {unrelated.resolve()})
         disabled = json.loads((self.home / "disabled-skills.json").read_text(encoding="utf-8"))
@@ -339,11 +346,11 @@ class CopilotSkillSetupTests(unittest.TestCase):
         self.manifest.write_text("{", encoding="utf-8")
         result = self._run("--apply")
         self.assertNotEqual(result.returncode, 0)
-        self.assertTrue((self.home / "skills").is_symlink())
+        self.assertEqual((self.home / "skills").resolve(), self.legacy.resolve())
         self.assertEqual(self._settings(), {})
 
-        self.manifest.write_text("{}", encoding="utf-8")
-        (self.home / "skills").unlink()
+        self._write_manifest()
+        HELPER.remove_directory_link(self.home / "skills")
         (self.home / "skills").mkdir()
         result = self._run("--apply")
         self.assertNotEqual(result.returncode, 0)
@@ -353,7 +360,7 @@ class CopilotSkillSetupTests(unittest.TestCase):
     def test_wrong_legacy_target_and_external_name_collision_are_rejected(self):
         result = subprocess.run(
             [
-                "powershell",
+                "powershell.exe", "-ExecutionPolicy", "Bypass",
                 "-NoProfile",
                 "-File",
                 str(POWERSHELL_SCRIPT),
@@ -376,7 +383,7 @@ class CopilotSkillSetupTests(unittest.TestCase):
             cwd=self.root, env=self.env, text=True, capture_output=True,
         )
         self.assertNotEqual(result.returncode, 0)
-        self.assertTrue((self.home / "skills").is_symlink())
+        self.assertEqual((self.home / "skills").resolve(), self.legacy.resolve())
 
         collision = self.root / "unrelated"
         self._create_skills(collision, ["eli5-first"])
@@ -385,18 +392,39 @@ class CopilotSkillSetupTests(unittest.TestCase):
         )
         result = self._run("--apply")
         self.assertNotEqual(result.returncode, 0)
-        self.assertTrue((self.home / "skills").is_symlink())
+        self.assertEqual((self.home / "skills").resolve(), self.legacy.resolve())
         self.assertEqual(json.loads((self.home / "settings.json").read_text())["skillDirectories"], [str(collision)])
 
-    def test_cli_failure_restores_link_and_removes_partial_registration(self):
+    def test_cli_failure_restores_link_and_preserves_registration(self):
+        path = self.home / "settings.json"
+        HELPER.write_json_atomic(path, {"skillDirectories": [str(self.personal_root.resolve())]})
         result = self._run(
             "--apply",
-            extra_env={"FAKE_COPILOT_FAIL_ADD": str(self.personal_root.resolve())},
+            extra_env={"FAKE_COPILOT_FAIL_REMOVE": str(self.personal_root.resolve())},
         )
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("rolled back", result.stderr)
-        self.assertTrue((self.home / "skills").is_symlink())
-        self.assertEqual(self._settings().get("skillDirectories", []), [])
+        self.assertEqual((self.home / "skills").resolve(), self.legacy.resolve())
+        self.assertEqual(self._settings()["skillDirectories"], [str(self.personal_root.resolve())])
+
+    def test_migrates_duplicate_registration_and_keeps_preexisting_link_on_rollback(self):
+        link = self.home / "skills"
+        HELPER.remove_directory_link(link)
+        HELPER.create_directory_link(link, self.personal_root, "junction" if os.name == "nt" else "symlink")
+        old = self.repos / "automatic-carnival" / "skills"
+        path = self.home / "settings.json"
+        HELPER.write_json_atomic(path, {"skillDirectories": [str(self.personal_root.resolve()), str(old)]})
+        preview = self._run()
+        self.assertEqual(preview.returncode, 0, preview.stdout + preview.stderr)
+        self.assertIn(str(old), preview.stdout)
+        self.assertIn("Replace duplicate custom registration", preview.stdout)
+        self.assertNotEqual(self._run("--verify").returncode, 0)
+        for action in ("--apply", "--verify", "--rollback"):
+            result = self._run(action)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertEqual(link.resolve(), self.personal_root.resolve())
+            expected = {old, self.personal_root.resolve()} if action == "--rollback" else {old}
+            self.assertEqual(set(map(Path, self._settings()["skillDirectories"])), expected)
 
 
 if __name__ == "__main__":
